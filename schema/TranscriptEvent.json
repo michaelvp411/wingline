@@ -1,0 +1,47 @@
+{
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "t_start": {
+      "title": "T Start",
+      "type": "number"
+    },
+    "t_end": {
+      "title": "T End",
+      "type": "number"
+    },
+    "speaker": {
+      "title": "Speaker",
+      "type": "string"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    },
+    "is_final": {
+      "title": "Is Final",
+      "type": "boolean"
+    },
+    "source": {
+      "enum": [
+        "live",
+        "replay"
+      ],
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "t_start",
+    "t_end",
+    "speaker",
+    "text",
+    "is_final",
+    "source"
+  ],
+  "title": "TranscriptEvent",
+  "type": "object"
+}

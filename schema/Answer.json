@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "Citation": {
+      "properties": {
+        "chunk_id": {
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "uri": {
+          "title": "Uri",
+          "type": "string"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quote"
+        }
+      },
+      "required": [
+        "chunk_id",
+        "uri"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "Timings": {
+      "properties": {
+        "stt_final_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stt Final Ms"
+        },
+        "detect_ms": {
+          "title": "Detect Ms",
+          "type": "number"
+        },
+        "retrieve_ms": {
+          "title": "Retrieve Ms",
+          "type": "number"
+        },
+        "llm_first_token_ms": {
+          "title": "Llm First Token Ms",
+          "type": "number"
+        },
+        "llm_total_ms": {
+          "title": "Llm Total Ms",
+          "type": "number"
+        },
+        "total_ms": {
+          "title": "Total Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "detect_ms",
+        "retrieve_ms",
+        "llm_first_token_ms",
+        "llm_total_ms",
+        "total_ms"
+      ],
+      "title": "Timings",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "detection_id": {
+      "title": "Detection Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "answered",
+        "abstained"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "headline": {
+      "title": "Headline",
+      "type": "string"
+    },
+    "bullets": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Bullets",
+      "type": "array"
+    },
+    "citations": {
+      "items": {
+        "$ref": "#/$defs/Citation"
+      },
+      "title": "Citations",
+      "type": "array"
+    },
+    "confidence": {
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "Confidence",
+      "type": "string"
+    },
+    "follow_up_question": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Follow Up Question"
+    },
+    "timings": {
+      "$ref": "#/$defs/Timings"
+    }
+  },
+  "required": [
+    "detection_id",
+    "status",
+    "headline",
+    "bullets",
+    "citations",
+    "confidence",
+    "timings"
+  ],
+  "title": "Answer",
+  "type": "object"
+}
