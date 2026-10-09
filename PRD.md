@@ -1,6 +1,6 @@
-# Trolla: Product Requirements (v0)
+# Wingline: Product Requirements (v0)
 
-Name changed from "Wingline" to "Trolla" on 2026-10-09. The earlier preliminary web and USPTO check covered "Wingline" only; "Trolla" has not been checked. Get an attorney clearance search before any public release.
+Name chosen 2026-10-08. A preliminary web and USPTO search found no software conflicts, but it was not a legal clearance. Get an attorney clearance search before any public release.
 Owner: Michael Patterson. Date: 2026-10-08. Status: ready for build.
 
 ## 1. Problem

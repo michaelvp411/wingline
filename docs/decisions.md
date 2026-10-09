@@ -4,7 +4,7 @@ Deviations from SPEC.md and spike results. One entry per decision, newest last.
 Status: **Proposed** (awaiting Michael), **Accepted**, or **Rejected**.
 D1–D11 accepted by Michael on 2026-10-09.
 
-Context: [docs/intent/trolla-v1.md](intent/trolla-v1.md). Michael confirmed that the SPEC.md stack is a default to simplify, while PRD/TEST_PLAN behavior is binding.
+Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed that the SPEC.md stack is a default to simplify, while PRD/TEST_PLAN behavior is binding.
 
 ## D1. SQLite + sqlite-vec + FTS5 instead of Postgres + pgvector in Docker. Accepted
 - Was: Postgres with pgvector and Postgres full-text search, run via docker-compose (SPEC §2, §11).
@@ -19,7 +19,7 @@ Context: [docs/intent/trolla-v1.md](intent/trolla-v1.md). Michael confirmed that
 
 ## D3. Pydantic models are the schema source; no codegen pipeline. Accepted
 - Was: JSON Schema in packages/schema, generated into TypeScript and Python types.
-- Now: the four contract types (TranscriptEvent, Detection, Answer, Citation) are Pydantic models in the backend. A script exports their JSON Schema to `schema/*.json` (also used to validate fixtures). TypeScript types are hand-written in one file, and a CI test fails if the exported schema changes without the TS file and snapshot being updated.
+- Now: the four contract types (TranscriptEvent, Detection, Answer, Citation) are Pydantic models in the backend. A script exports their JSON Schema to `schema/*.json` (a snapshot for the drift test; fixtures are validated by the Pydantic models directly). TypeScript types are hand-written in one file, and a CI test fails if the exported schema changes without the TS file and snapshot being updated.
 - Why: four small types don't justify a codegen toolchain spanning two languages.
 
 ## D4. Root package.json scripts as the task runner instead of make. Accepted
@@ -29,7 +29,7 @@ Context: [docs/intent/trolla-v1.md](intent/trolla-v1.md). Michael confirmed that
 
 ## D5. Embeddings: local by default, cloud as the comparison. Accepted (S1 decides)
 - Was: "cloud API first, local model later" (SPEC §2).
-- Now: S1 compares a local ONNX model (via fastembed, e.g. a bge/jina code-capable model) against Voyage `voyage-code-3` on the 20 spike questions. Local wins ties.
+- Now: S1 measures a local ONNX model (via fastembed, e.g. a bge/jina code-capable model) on the 20 spike questions. Only if it misses 70% top-8 after chunking fixes does S1 add Voyage `voyage-code-3` for comparison. Local wins ties.
 - Why: cloud embedding sends the **entire** indexed codebase to a third party, which breaks the egress statement in SPEC §10 ("question plus retrieved snippets" only). Local embedding also needs no extra API key and makes re-indexing a new company's repos free. Query embedding is one short string, so the latency impact is small.
 
 ## D6. Audio goes from the Rust core to the Python backend; STT adapters live in Python. Accepted
@@ -48,7 +48,7 @@ Context: [docs/intent/trolla-v1.md](intent/trolla-v1.md). Michael confirmed that
 
 ## D9. Index refresh: on demand plus a documented git hook. Accepted
 - Was: F4 "on demand and on a schedule or commit hook".
-- Now: a `trolla index` CLI and a "Re-index" button. The docs include a `post-merge` git hook and a cron/Task Scheduler one-liner that call the CLI. No built-in scheduler.
+- Now: a `wingline index` CLI and a "Re-index" button. The docs include a `post-merge` git hook and a cron/Task Scheduler one-liner that call the CLI. No built-in scheduler.
 - Why: meets F4 with no daemon code.
 
 ## D10. Reranker built only if the eval needs it. Accepted
@@ -56,8 +56,8 @@ Context: [docs/intent/trolla-v1.md](intent/trolla-v1.md). Michael confirmed that
 - Now: the `--no-rerank` flag exists from M1, but no reranker is implemented until an M2 eval shows retrieval misses that ranking would fix.
 - Why: YAGNI. The flag keeps the eval interface stable.
 
-## D11. Project renamed from Wingline to Trolla. Accepted
-- Michael's call, 2026-10-09. The repo is github.com/michaelvp411/trolla (private). The name lives in package names and the app title only, so a later rename stays cheap. The trademark check is still open (CLAUDE.md checkpoint 4).
+## D11. Name stays Wingline. Accepted
+- On 2026-10-09 the project was briefly renamed Trolla, then reverted the same day (Michael's call). The repo is github.com/michaelvp411/wingline (private). The name lives in package names and the app title only, so a later rename stays cheap. Trademark clearance is still open (CLAUDE.md checkpoint 4).
 
 ## Unchanged from SPEC
 Tauri v2 (Rust capture + React/TS UI), Python 3.12 + FastAPI, tree-sitter chunking with sliding-window fallback, the hybrid retrieval design, the answer policy and verifier (SPEC §6), the latency budget, the data contracts' fields, the spikes in §12, and the STT choice between Deepgram and AssemblyAI made at spike S2.

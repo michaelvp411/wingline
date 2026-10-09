@@ -1,4 +1,4 @@
-# Trolla: Seeded Test and Eval Plan (v0)
+# Wingline: Seeded Test and Eval Plan (v0)
 
 Purpose: a repeatable way to measure whether the app answers technical questions correctly, with citations, fast enough, without needing a live call. The same fixtures drive three levels of test: automated replay (CI), replay in the desktop app (demo), and live audio (manual, on Mac and Windows).
 
@@ -90,8 +90,8 @@ The v1 gate is: answer accuracy, zero fabricated citations, abstention correctne
 ## 6. The three levels of test
 
 Level 1, automated replay (CI and local):
-- `make eval` ingests the seed corpus (cached), replays all fixtures in fast mode, grades, and writes `eval/reports/<timestamp>.md` plus a JSON file with every Answer and its timings.
-- `make eval-smoke` runs one fixture in under a few minutes for quick checks.
+- `npm run eval` ingests the seed corpus (cached), replays all fixtures in fast mode, grades, and writes `eval/reports/<timestamp>.md` plus a JSON file with every Answer and its timings.
+- `npm run eval-smoke` runs one fixture in under a few minutes for quick checks.
 - Runs on Mac and Windows (use the project's task runner so both work).
 - Reports compare against the previous run and flag regressions of more than 3 points on any gating metric.
 
