@@ -1,6 +1,7 @@
-# Trolla: Architecture Spec (v0)
+# Wingline: Architecture Spec (v0)
 
 Read PRD.md first. This document decides the how. Where it says "spike", validate early and record the result in docs/decisions.md before building on it.
+Updated 2026-10-09 for accepted decisions D1–D11 (docs/decisions.md).
 
 ## 1. Shape of the system
 
@@ -17,7 +18,7 @@ Read PRD.md first. This document decides the how. Where it says "spike", validat
 [Question detector] --> Detection {utterance window, type}
         |
         v
-[Backend, self-hosted via docker compose]
+[Backend, local Python process on 127.0.0.1]
    Retrieval (hybrid: vector + keyword + optional rerank)
         |
         v
@@ -31,14 +32,15 @@ Everything after the TranscriptSource only ever sees TranscriptEvents. That is w
 
 ## 2. Tech choices (defaults; change with a note in docs/decisions.md)
 
-- Desktop app: Tauri v2. Rust core for audio capture, React + TypeScript for the console UI.
-- Backend: Python 3.12, FastAPI, async. Ingestion, retrieval, answer service, eval harness.
-- Storage: Postgres with pgvector for embeddings, Postgres full-text search for keyword. One database keeps self-hosting simple.
+- Desktop app: Tauri v2. Rust core for audio capture only (forwards labeled PCM streams to the backend), React + TypeScript for the console UI.
+- Backend: Python 3.12 (uv), FastAPI, async, run as a local process (no Docker). Ingestion, retrieval, answer service, eval harness, every provider adapter (STT, LLM, Embedding) and every TranscriptSource.
+- Storage: one SQLite file per index: sqlite-vec for embeddings, FTS5 (BM25) for keyword. No database server.
 - Chunking: code by symbol or file region (tree-sitter where a grammar exists, fallback to sliding windows with overlap). Docs by heading section.
-- Embeddings and LLM: behind provider interfaces. v1 default LLM is the Anthropic API. Embedding provider chosen at the retrieval spike (cloud API first, local model later).
+- Embeddings and LLM: behind provider interfaces. v1 default LLM is the Anthropic API; a second adapter speaks any OpenAI-compatible endpoint (Ollama, LM Studio, vLLM) so a local LLM is a config change. Embeddings default to a local model (no corpus egress); the retrieval spike tries a cloud model only if the local one misses the 70% top-8 bar.
 - STT: behind a provider interface. v1 uses one streaming cloud provider chosen at the capture spike (Deepgram or AssemblyAI streaming; pick on measured latency and word error rate).
-- Shared types: JSON Schema in packages/schema, generated into TypeScript and Python types.
-- Transport desktop to backend: WebSocket for events, HTTPS for control.
+- Shared types: Pydantic models in the backend are the source. Their exported JSON Schema in schema/ is a snapshot for the drift test (fixtures are validated by the Pydantic models directly); TypeScript types are hand-written in one file, with a CI drift test.
+- Transport desktop to backend: WebSocket for events and audio, plain HTTP for control, both on 127.0.0.1.
+- Task runner: root package.json scripts (`npm run dev | test | eval | eval-smoke`), which work on Mac and Windows.
 
 ## 3. Data contracts
 
@@ -89,6 +91,8 @@ Stage 1, cheap gate on final "them" utterances: interrogative forms, "does it su
 - Chunks carry metadata: source, path, language, symbol name, heading path, commit sha, line range.
 - The standalone question from detection is the query. Also run a rewritten keyword query that extracts identifiers (flags, config keys, env vars, API names).
 - Return at most about 8 chunks to the LLM, with ids.
+- Rerank: the `--no-rerank` flag exists from M1; a reranker is implemented only if M2 evals show it is needed.
+- Refresh: `wingline index` CLI and a Re-index button; docs show a git post-merge hook and a cron/Task Scheduler line that call the CLI.
 - Freshness: ingestion records the commit sha per source. The console shows "index as of <sha/date>". Stale-index detection is a v1 nice-to-have.
 
 ## 6. Answer policy (the core safety behavior)
@@ -122,7 +126,7 @@ Tactics: keep the LLM prompt small, stream output, prefetch retrieval on partial
 
 - macOS: system audio via ScreenCaptureKit (needs screen/audio recording permission), microphone via CoreAudio. Needs a recent macOS version; record the minimum in the README.
 - Windows: system audio via WASAPI loopback, microphone via WASAPI.
-- Mix is not needed. Send two labeled streams (me, them) to STT, or one multichannel stream if the provider supports it.
+- Mix is not needed. Send two labeled streams (me, them) to the backend, which forwards them to STT (or one multichannel stream if the provider supports it).
 - A visible "capturing" indicator is required at all times audio is being captured.
 - Code signing and notarization (Mac) and signing (Windows) are needed for non-developer installs. v1 acceptance runs on Michael's own machines in development builds.
 - Spike goal: prove audio from a call app and from a plain audio file reaches the STT adapter on each OS, with a stable device-selection UI.
@@ -133,7 +137,7 @@ Tactics: keep the LLM prompt small, stream output, prefetch retrieval on partial
 
 ## 10. Security and data egress (document this honestly in the README)
 
-- v1 egress: audio to the STT provider, and question plus retrieved snippets to the LLM provider. Nothing else leaves. No telemetry.
+- v1 egress: audio to the STT provider, and question plus retrieved snippets to the LLM provider. Embeddings are computed locally by default, so the indexed corpus never leaves. Nothing else leaves. No telemetry.
 - Secrets via environment variables or OS keychain, never committed.
 - Source code ingestion is read-only. Per-source include and exclude globs. Secrets-scanning on ingest (skip files matching common secret patterns, and warn).
 - The backend binds to localhost by default. Auth required before binding elsewhere.
@@ -144,13 +148,13 @@ Tactics: keep the LLM prompt small, stream output, prefetch retrieval on partial
 
 ```
 /apps/desktop        Tauri app (src-tauri = Rust capture, src = React console)
-/services/backend    FastAPI: ingest, retrieval, answer, detector, API
-/packages/schema     JSON Schema for shared types, generated bindings
+/services/backend    FastAPI: ingest, retrieval, answer, detector, providers, API
+/schema              JSON Schema exported from the backend's Pydantic models
 /eval                harness, fixtures, graders, reports
 /seed                scripts and lock file to fetch the seed corpus (not committed)
 /docs                decisions.md, setup, architecture notes
 /scripts             dev helpers, audio-fixture generation
-docker-compose.yml   postgres + backend
+package.json         cross-platform task scripts
 LICENSE              AGPL-3.0 (official text from gnu.org)
 CLAUDE.md, PRD.md, SPEC.md, TEST_PLAN.md
 ```
