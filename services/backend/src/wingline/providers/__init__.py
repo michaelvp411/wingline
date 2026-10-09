@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Swappable provider interfaces (PRD F2, F10; SPEC §1-2; decisions D6, D7).
+
+Everything after a TranscriptSource sees only TranscriptEvents, which is what makes
+replay a faithful test of live. Pick an implementation with WINGLINE_<KIND>=<name>.
+"""
+
+import os
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from typing import Protocol
+
+from wingline.contracts import TranscriptEvent
+
+SAMPLE_RATE = 16_000  # audio frames are 16 kHz mono signed 16-bit little-endian PCM
+
+
+@dataclass(frozen=True)
+class AudioFrame:
+    speaker: str  # "me" (mic) or "them" (system audio)
+    t: float  # seconds from call start, at the frame's first sample
+    pcm: bytes
+
+
+class TranscriptSource(Protocol):
+    def events(self) -> AsyncIterator[TranscriptEvent]: ...
+
+
+class STT(Protocol):
+    def transcribe(self, audio: AsyncIterator[AudioFrame]) -> AsyncIterator[TranscriptEvent]: ...
+
+
+class LLM(Protocol):
+    """Streams text. One instance per role (detect, answer) so each role picks its own model."""
+
+    def stream(self, *, system: str, prompt: str, max_tokens: int) -> AsyncIterator[str]: ...
+
+
+class Embedding(Protocol):
+    dim: int
+
+    def embed(self, texts: list[str]) -> list[list[float]]: ...
+
+
+def _registry() -> dict[str, dict[str, type]]:
+    from wingline.providers import stub
+
+    return {
+        "stt": {"stub": stub.StubSTT},
+        "llm": {"stub": stub.StubLLM},
+        "embedding": {"stub": stub.StubEmbedding},
+    }
+
+
+def provider(kind: str, **kwargs):
+    """Build the provider for `kind` named by WINGLINE_<KIND> (default "stub")."""
+    name = os.environ.get(f"WINGLINE_{kind.upper()}", "stub")
+    options = _registry()[kind]
+    if name not in options:
+        raise ValueError(f"WINGLINE_{kind.upper()}={name!r}; choose one of {sorted(options)}")
+    return options[name](**kwargs)
