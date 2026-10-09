@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Seed corpus and generated data (never committed, see CLAUDE.md)
+seed/corpus/
+eval/audio/
+*.sqlite
+*.db
+
+# Tooling
+.venv/
+__pycache__/
+node_modules/
+target/
+dist/
