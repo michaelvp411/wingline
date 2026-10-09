@@ -1,0 +1,10 @@
+{
+  "name": "wingline",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "uv run --directory services/backend wingline-backend",
+    "lint": "uv run --directory services/backend ruff check . && uv run --directory services/backend ruff format --check .",
+    "test": "npm run lint && uv run --directory services/backend pytest -q"
+  }
+}
