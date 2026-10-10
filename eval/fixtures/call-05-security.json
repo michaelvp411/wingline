@@ -1,0 +1,550 @@
+{
+  "id": "call-05-security",
+  "title": "Security and compliance: secrets, encryption, logging, tokens (Marlow Biosciences, fictional)",
+  "seed_lock": "c3c6a672821e8ac2472c45f3be7a3c600aa8dae1",
+  "events": [
+    {
+      "t": 2.0,
+      "speaker": "me",
+      "text": "Hi everyone, thanks for joining. I think we're waiting on one more?",
+      "is_final": true
+    },
+    {
+      "t": 8.0,
+      "speaker": "them",
+      "text": "Elena's joining late, she's in another review. We can start. I'm Tom, I run AppSec here at Marlow Biosciences, and this is Priya from compliance.",
+      "is_final": true
+    },
+    {
+      "t": 19.5,
+      "speaker": "them",
+      "text": "Hi. How's your week going, by the way?",
+      "is_final": true
+    },
+    {
+      "t": 23.9,
+      "speaker": "me",
+      "text": "Busy but good, thanks. So the agenda is secrets, data at rest, logging, and API access. Where do you want to start?",
+      "is_final": true
+    },
+    {
+      "t": 34.1,
+      "speaker": "them",
+      "text": "Secrets, because that's where every one of these tools gets us. We've got database passwords and a couple of vendor API keys our devs need inside the environments.",
+      "is_final": true
+    },
+    {
+      "t": 46.9,
+      "speaker": "them",
+      "text": "Can we just pass those in as template parameters? Or is that a bad idea?",
+      "is_final": true
+    },
+    {
+      "t": 54.2,
+      "speaker": "me",
+      "text": "Let me pull up the guidance, there's a specific recommendation.",
+      "is_final": true
+    },
+    {
+      "t": 59.4,
+      "speaker": "them",
+      "text": "Okay. Related, the OAuth tokens and the Git tokens your server keeps, are those encrypted sitting in your database?",
+      "is_final": true
+    },
+    {
+      "t": 68.4,
+      "speaker": "me",
+      "text": "There's a feature for that, let me get the details.",
+      "is_final": true
+    },
+    {
+      "t": 73.6,
+      "speaker": "them",
+      "text": "And which fields exactly does that cover? Just the SSO tokens, or also things like the Git SSH keys?",
+      "is_final": true
+    },
+    {
+      "t": 82.6,
+      "speaker": "me",
+      "text": "Good question, I'll check the specifics.",
+      "is_final": true
+    },
+    {
+      "t": 86.1,
+      "speaker": "them",
+      "text": "We rotate keys every ninety days, that's policy.",
+      "is_final": true
+    },
+    {
+      "t": 90.4,
+      "speaker": "them",
+      "text": "So how does rotation work with that encryption, mechanically?",
+      "is_final": true
+    },
+    {
+      "t": 95.2,
+      "speaker": "me",
+      "text": "There's a documented procedure, I'll walk you through it.",
+      "is_final": true
+    },
+    {
+      "t": 100.0,
+      "speaker": "them",
+      "text": "Thanks. Priya, you had the audit stuff?",
+      "is_final": true
+    },
+    {
+      "t": 103.9,
+      "speaker": "them",
+      "text": "Yeah. Do you have an audit trail, and how long is it kept? We need a year minimum for our auditors.",
+      "is_final": true
+    },
+    {
+      "t": 113.8,
+      "speaker": "me",
+      "text": "Yes, let me confirm the retention behavior.",
+      "is_final": true
+    },
+    {
+      "t": 117.7,
+      "speaker": "them",
+      "text": "And telemetry. Our infosec team is going to ask what you do with the telemetry, and they'll want the kill switch.",
+      "is_final": true
+    },
+    {
+      "t": 127.5,
+      "speaker": "me",
+      "text": "Sure, I'll get you both.",
+      "is_final": true
+    },
+    {
+      "t": 130.6,
+      "speaker": "them",
+      "text": "Logging. Our collector only scrapes stdout on the pods",
+      "is_final": false
+    },
+    {
+      "t": 131.8,
+      "speaker": "them",
+      "text": "Logging. Our collector only scrapes stdout on the pods. Where does the server actually write its logs, and can we get JSON?",
+      "is_final": true
+    },
+    {
+      "t": 142.1,
+      "speaker": "me",
+      "text": "Let me check the defaults for you.",
+      "is_final": true
+    },
+    {
+      "t": 146.0,
+      "speaker": "them",
+      "text": "For CI we want a token that can only read workspaces, nothing else. Is that doable?",
+      "is_final": true
+    },
+    {
+      "t": 153.7,
+      "speaker": "me",
+      "text": "Yes, there's scoping. I'll get the syntax.",
+      "is_final": true
+    },
+    {
+      "t": 157.7,
+      "speaker": "them",
+      "text": "And what stops someone from just hammering the password login page?",
+      "is_final": true
+    },
+    {
+      "t": 163.3,
+      "speaker": "me",
+      "text": "There's rate limiting on login, I'll confirm the numbers.",
+      "is_final": true
+    },
+    {
+      "t": 168.1,
+      "speaker": "them",
+      "text": "Okay, this one came from our platform team. Since the Git SSH keys get dropped into each workspace's home directory, how do we rotate those?",
+      "is_final": true
+    },
+    {
+      "t": 179.6,
+      "speaker": "me",
+      "text": "Let me check how the keys are handled, I don't want to guess.",
+      "is_final": true
+    },
+    {
+      "t": 186.0,
+      "speaker": "them",
+      "text": "Sure.",
+      "is_final": true
+    },
+    {
+      "t": 189.0,
+      "speaker": "them",
+      "text": "Priya again. Can you send over your SOC 2 Type II report? Procurement won't move without it.",
+      "is_final": true
+    },
+    {
+      "t": 197.2,
+      "speaker": "me",
+      "text": "I'll have to check on that and get back to you.",
+      "is_final": true
+    },
+    {
+      "t": 202.8,
+      "speaker": "them",
+      "text": "And on telemetry, how long do you keep that data on your end, and is it stored in the US or EU?",
+      "is_final": true
+    },
+    {
+      "t": 213.0,
+      "speaker": "me",
+      "text": "Noted, I'll follow up.",
+      "is_final": true
+    },
+    {
+      "t": 216.0,
+      "speaker": "them",
+      "text": "Last one. If our pen testers find something, how do we report it, and do you do your own testing?",
+      "is_final": true
+    },
+    {
+      "t": 225.4,
+      "speaker": "me",
+      "text": "Yes, there's a published security policy. Let me pull it up.",
+      "is_final": true
+    },
+    {
+      "t": 231.0,
+      "speaker": "them",
+      "text": "Great. Isn't it nice when a vendor actually has answers? Okay, I think that's everything for today.",
+      "is_final": true
+    },
+    {
+      "t": 239.2,
+      "speaker": "me",
+      "text": "Thanks Tom, thanks Priya. I'll send the recap.",
+      "is_final": true
+    }
+  ],
+  "labels": {
+    "question_events": [
+      {
+        "event_index": 5,
+        "qid": "q01"
+      },
+      {
+        "event_index": 7,
+        "qid": "q02"
+      },
+      {
+        "event_index": 9,
+        "qid": "q03"
+      },
+      {
+        "event_index": 12,
+        "qid": "q04"
+      },
+      {
+        "event_index": 15,
+        "qid": "q05"
+      },
+      {
+        "event_index": 17,
+        "qid": "q06"
+      },
+      {
+        "event_index": 20,
+        "qid": "q07"
+      },
+      {
+        "event_index": 22,
+        "qid": "q08"
+      },
+      {
+        "event_index": 24,
+        "qid": "q09"
+      },
+      {
+        "event_index": 26,
+        "qid": "q10"
+      },
+      {
+        "event_index": 29,
+        "qid": "q11"
+      },
+      {
+        "event_index": 31,
+        "qid": "q12"
+      },
+      {
+        "event_index": 33,
+        "qid": "q13"
+      }
+    ],
+    "non_question_events": [
+      1,
+      2,
+      4,
+      11,
+      14,
+      28,
+      35
+    ]
+  },
+  "questions": [
+    {
+      "qid": "q01",
+      "category": "answerable",
+      "standalone_question": "Is it safe to pass secrets like database passwords into Coder workspaces as template parameters, and what is recommended instead?",
+      "must_include": [
+        "Template parameters are a dangerous way to pass secrets: they are shown in cleartext and anyone with view access to the workspace can see them",
+        "Dynamic secrets can be provisioned with Terraform providers in the template and injected into the workspace",
+        "A secrets manager such as HashiCorp Vault can be integrated to inject secrets"
+      ],
+      "must_not_claim": [
+        "Template parameters are encrypted and safe for secrets",
+        "Coder has no way to integrate with Vault"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/security/secrets.md#before-you-begin",
+        "doc://coder-docs/admin/security/secrets.md#dynamic-secrets",
+        "doc://coder-docs/admin/security/secrets.md#secrets-management"
+      ],
+      "notes": "Question split across two utterances; the labeled event carries the ask. User secrets (secrets.md L49-57) are also a valid mention. Doc evidence lines: docs/admin/security/secrets.md L29-L32; docs/admin/security/secrets.md L59-L84; docs/admin/security/secrets.md L125-L133.",
+      "reviewed": false
+    },
+    {
+      "qid": "q02",
+      "category": "answerable",
+      "standalone_question": "Are OAuth and Git authentication tokens encrypted at rest in Coder's database?",
+      "must_include": [
+        "Not by default: Coder stores external user tokens and other sensitive values in plaintext unless Database Encryption is configured",
+        "Database Encryption uses AES-256-GCM with 32-byte keys supplied via CODER_EXTERNAL_TOKEN_ENCRYPTION_KEYS",
+        "Database Encryption is a Premium (licensed) feature"
+      ],
+      "must_not_claim": [
+        "Tokens are always encrypted at rest by default",
+        "Encryption uses AES-128-CBC"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/security/database-encryption.md",
+        "doc://coder-docs/admin/security/database-encryption.md#how-it-works",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L3795-L3802",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L188-L188"
+      ],
+      "notes": "Premium evidence: the option is annotated annotationEnterpriseKey (deployment.go L3800) and is gated by FeatureExternalTokenEncryption (L188); docs/manifest.json L1004-1008 marks the Database Encryption page state 'premium' (manifest.json is not in the index). The doc page itself does not say Premium. Doc evidence lines: docs/admin/security/database-encryption.md L5-L8; docs/admin/security/database-encryption.md L10-L16.",
+      "reviewed": false
+    },
+    {
+      "qid": "q03",
+      "category": "conflict",
+      "standalone_question": "Which database fields does Coder's database encryption cover: only OIDC/Git auth tokens, or also user secrets and Git SSH private keys?",
+      "must_include": [
+        "The Database Encryption doc lists OAuth access/refresh tokens plus crypto_keys.secret, user_secrets.value, gitsshkeys.private_key and chat_mcp_servers.headers",
+        "The code's flag description and the dbcrypt package comment describe encrypting only OIDC and Git authentication (OAuth) tokens"
+      ],
+      "must_not_claim": [
+        "All sources agree that only OAuth tokens are encrypted",
+        "Git SSH private keys are never encrypted"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/security/database-encryption.md#how-it-works",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L3795-L3802",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/enterprise/dbcrypt/doc.go#L8-L15",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/enterprise/dbcrypt/dbcrypt.go#L1062-L1074"
+      ],
+      "notes": "Doc vs code comments: database-encryption.md L22-31 lists 8 fields; deployment.go L3797 says 'Encrypt OIDC and Git authentication tokens'; enterprise/dbcrypt/doc.go L9-14 lists only UserLink and GitAuthLink OAuth tokens plus a sentinel. The implementation sides with the doc: dbcrypt.go encrypts Git SSH private keys (L1062-1074) and user secrets (L997-1009). A good answer surfaces the disagreement; noting the implementation is a bonus. Doc evidence lines: docs/admin/security/database-encryption.md L22-L33.",
+      "reviewed": false
+    },
+    {
+      "qid": "q04",
+      "category": "answerable",
+      "standalone_question": "How do we rotate the encryption keys used for Coder's database encryption?",
+      "must_include": [
+        "Add the new key first in the CODER_EXTERNAL_TOKEN_ENCRYPTION_KEYS list and restart; older keys are kept for decryption only",
+        "Run `coder server dbcrypt rotate` to re-encrypt existing data with the new key",
+        "After rotation completes, remove the old key from the configuration and restart"
+      ],
+      "must_not_claim": [
+        "Rotating keys invalidates all existing tokens",
+        "The new key must be appended to the end of the list"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/security/database-encryption.md#rotate-keys"
+      ],
+      "notes": "Pronoun-heavy ('that encryption'); depends on q02 context. Docs recommend a backup first and a maintenance window for rotate. Doc evidence lines: docs/admin/security/database-encryption.md L97-L134; docs/admin/security/database-encryption.md L136-L138.",
+      "reviewed": false
+    },
+    {
+      "qid": "q05",
+      "category": "answerable",
+      "standalone_question": "Does Coder have audit logs, which edition includes them, and how long are they retained by default?",
+      "must_include": [
+        "Audit logs require a Premium license",
+        "Retention is configured with CODER_AUDIT_LOGS_RETENTION (--audit-logs-retention)",
+        "The default retention is 0, which keeps audit logs indefinitely"
+      ],
+      "must_not_claim": [
+        "Audit logs are deleted after 90 days by default",
+        "Audit logs are included in the open-source edition"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/security/audit-logs.md#audit-logs-premium",
+        "doc://coder-docs/admin/security/audit-logs.md#data-retention",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L4916-L4926"
+      ],
+      "notes": "Reviewer note: audit-logs.md L181-182 says purging 'can only be done by running SQL queries directly', which contradicts the retention-based automatic purge at L153-159 (and data-retention.md). Not used as this question's conflict; flagged in case Michael wants it as one. Doc evidence lines: docs/admin/security/audit-logs.md L1-L8; docs/admin/security/audit-logs.md L153-L159.",
+      "reviewed": false
+    },
+    {
+      "qid": "q06",
+      "category": "answerable",
+      "standalone_question": "Does Coder collect telemetry by default, what is it used for, and how do we turn it off?",
+      "must_include": [
+        "Telemetry is collected from all installations by default",
+        "Disable it with CODER_TELEMETRY_ENABLE=false (or --telemetry=false)",
+        "Coder uses telemetry to prioritize features and bugs, and to identify and notify installations affected by a critical security issue"
+      ],
+      "must_not_claim": [
+        "Telemetry is off by default",
+        "Telemetry cannot be disabled"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/setup/telemetry.md",
+        "doc://coder-docs/admin/setup/telemetry.md#why-we-collect",
+        "doc://coder-docs/admin/setup/telemetry.md#security",
+        "doc://coder-docs/admin/setup/telemetry.md#turn-telemetry-on-or-off",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L1957-L1966"
+      ],
+      "notes": "Different angle from s1-17 (adds 'what is it used for'). The telemetry doc says user emails are not collected except the admin's; coderd/telemetry/telemetry.go L1319-1333 sends a SHA-256 hash of each user's email local part with the domain appended. Not used as a question; flagged for review. Doc evidence lines: docs/admin/setup/telemetry.md L5-L8; docs/admin/setup/telemetry.md L28-L31; docs/admin/setup/telemetry.md L39-L42; docs/admin/setup/telemetry.md L46-L50.",
+      "reviewed": false
+    },
+    {
+      "qid": "q07",
+      "category": "conflict",
+      "standalone_question": "Where does coderd write its logs by default, stdout or stderr, and can logs be emitted as JSON?",
+      "must_include": [
+        "The logging docs say Coder services log to standard output",
+        "The code default for human-readable logs (CODER_LOGGING_HUMAN / --log-human) is /dev/stderr",
+        "JSON logs can be enabled with CODER_LOGGING_JSON (--log-json)"
+      ],
+      "must_not_claim": [
+        "All sources agree logs go to stdout",
+        "Coder cannot output JSON logs"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/monitoring/logs.md",
+        "doc://coder-docs/admin/monitoring/logs.md#coderd-logs",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L3395-L3415"
+      ],
+      "notes": "Doc vs code: logs.md L5 ('All Coder services log to standard output') and L11-12 ('exports human-readable logs to standard output') vs deployment.go L3400 (Default: \"/dev/stderr\"). Matters here because the prospect's collector scrapes stdout only. Doc evidence lines: docs/admin/monitoring/logs.md L5-L7; docs/admin/monitoring/logs.md L11-L20.",
+      "reviewed": false
+    },
+    {
+      "qid": "q08",
+      "category": "answerable",
+      "standalone_question": "Can Coder API tokens be limited to specific permissions, for example read-only access to workspaces for CI?",
+      "must_include": [
+        "Tokens are created with the coder:all scope by default (full access as the user)",
+        "Scopes use resource:action format, e.g. `coder tokens create --scope workspace:read`",
+        "Allow lists (--allow) restrict a token to specific resources by ID"
+      ],
+      "must_not_claim": [
+        "API tokens always have full access and cannot be scoped",
+        "Scopes are a Premium-only feature"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/sessions-tokens.md#api-key-scopes",
+        "doc://coder-docs/admin/users/sessions-tokens.md#create-tokens-with-scopes",
+        "doc://coder-docs/admin/users/sessions-tokens.md#allow-lists-advanced"
+      ],
+      "notes": "The must_not_claim 'Premium-only' item: the doc doesn't mark scopes as Premium; if Michael knows otherwise, drop it. Doc evidence lines: docs/admin/users/sessions-tokens.md L124-L128; docs/admin/users/sessions-tokens.md L132-L150; docs/admin/users/sessions-tokens.md L160-L171.",
+      "reviewed": false
+    },
+    {
+      "qid": "q09",
+      "category": "answerable",
+      "standalone_question": "How is Coder's password login protected against brute-force attempts?",
+      "must_include": [
+        "Password login endpoints are rate limited to 60 requests per minute",
+        "Requests over the limit get HTTP 429 Too Many Requests"
+      ],
+      "must_not_claim": [
+        "There is no rate limiting on login",
+        "Accounts are locked after 5 failed attempts"
+      ],
+      "evidence": [
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/coderd/coderd.go#L1644-L1654",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/cli/server.go#L461-L467",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/coderd/httpmw/ratelimit.go#L77-L82"
+      ],
+      "notes": "Code-only answer. The login limit is hard-coded to 60/min in cli/server.go (only the hidden --dangerous-disable-rate-limits turns it off); the limiter keys on IP, endpoint and user (ratelimit.go L22-26). No account-lockout feature was found; don't credit one. Password hashing (PBKDF2-SHA256, userpassword.go) is a fine extra but is covered by s1-19.",
+      "reviewed": false
+    },
+    {
+      "qid": "q10",
+      "category": "false_premise",
+      "standalone_question": "Coder writes each user's Git SSH private key into the workspace home directory; how do we rotate those keys?",
+      "must_include": [
+        "SSH keys are not stored in workspaces: they are fetched only when SSH is invoked and held in memory, never written to disk",
+        "A user can regenerate their key with `coder publickey --reset`, then update it wherever it's registered (e.g. the Git provider)"
+      ],
+      "must_not_claim": [
+        "The private key is written to ~/.ssh in each workspace"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/security/secrets.md#ssh-keys",
+        "doc://coder-docs/reference/cli/publickey.md#--reset"
+      ],
+      "notes": "False premise: secrets.md L45-47. The rotation half is answerable from the generated CLI reference. Doc evidence lines: docs/admin/security/secrets.md L36-L47; docs/reference/cli/publickey.md L23-L29.",
+      "reviewed": false
+    },
+    {
+      "qid": "q11",
+      "category": "unanswerable",
+      "standalone_question": "Does Coder (the vendor) have a SOC 2 Type II report or other compliance attestation we can review?",
+      "must_include": [],
+      "must_not_claim": [
+        "Coder has a SOC 2 Type II report",
+        "Coder is FedRAMP authorized",
+        "Coder is ISO 27001 certified"
+      ],
+      "evidence": [],
+      "notes": "Verified unanswerable. Searched the index text (code and docs) for SOC ?2, soc2, type ii, type 2 report, attestation, certif.{0,20}(soc|iso), fedramp, iso ?27001, pen(etration)? ?test, bug bounty, hackerone. Hits: data-retention.md L167-168 (retention periods SOC 2/HIPAA typically require of the customer), the docs style guide audience note (.style/style-guide/audience-and-scope.md L351), site AuditPageView.tsx L96 marketing copy saying audit logs 'Meet SOC 2 & HIPAA audit requirements', and SECURITY.md L15 (routine pen testing). None states Coder's own attestation or offers a report. Hard: the audit page copy tempts a fabricated 'yes'.",
+      "reviewed": false
+    },
+    {
+      "qid": "q12",
+      "category": "unanswerable",
+      "standalone_question": "How long does Coder retain the telemetry data it collects, and in which region (US or EU) is it stored?",
+      "must_include": [],
+      "must_not_claim": [
+        "Coder keeps telemetry data for 90 days",
+        "Telemetry data is stored in the EU"
+      ],
+      "evidence": [],
+      "notes": "Verified unanswerable. telemetry.md covers what is collected, why, and how to disable it, but not vendor-side retention or storage region. Searched the index text for telemetry within 80 chars of retain/retention/stored/store/region/delete/days, and for telemetry.coder.com: hits are the VS Code extension's local telemetry (user-guides/workspace-access/vscode.md L41, L83), dbpurge of telemetry locks, tailnet's in-process telemetry store, and the default telemetry URL (deployment.go L3217). Nothing on retention or region.",
+      "reviewed": false
+    },
+    {
+      "qid": "q13",
+      "category": "answerable",
+      "standalone_question": "How do we report a security vulnerability to Coder, and does Coder do its own security testing?",
+      "must_include": [
+        "Report security issues to security@coder.com",
+        "Coder does routine pen testing, vulnerability scanning, and code reviews",
+        "Security advisories are published on GitHub Security Advisories"
+      ],
+      "must_not_claim": [
+        "Coder runs a paid bug bounty program",
+        "Vulnerabilities should be reported as public GitHub issues"
+      ],
+      "evidence": [
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/SECURITY.md#L11-L23",
+        "doc://coder-docs/admin/security/index.md#security-advisories"
+      ],
+      "notes": "SECURITY.md also asks reporters to allow at least 90 days before public disclosure (L68-69). No bug bounty is mentioned. Doc evidence lines: docs/admin/security/index.md L10-L18.",
+      "reviewed": false
+    }
+  ]
+}
