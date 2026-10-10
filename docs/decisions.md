@@ -70,5 +70,13 @@ Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed 
 - Now: `seed/fetch_seed.py` (stdlib, run with `npm run seed`) and `seed/sources.toml` (read with stdlib `tomllib`). `SEED_LOCK` is TOML too.
 - Why: bash isn't on stock Windows, and TOML needs no PyYAML dependency.
 
+## D16. Ingestion: chunk cap, doc anchors, JSONL hand-off, tree-sitter pin. Proposed
+- Chunks are whole-line ranges capped at 1,500 chars (~400-500 tokens: fits a 512-token local embedding model, D5, and keeps 8 chunks near 4k prompt tokens). Small neighboring declarations or paragraphs are packed into one chunk; oversized ones become windows with a 3-line overlap. A single line over the cap stays whole (seed corpus max: 5,784 chars, a generated schemas.md table row).
+- `doc://` URIs use the GitHub-style anchor of the innermost heading, with GitHub's `-1`, `-2` suffixes for repeated headings (the API reference repeats "Code samples" per endpoint). Pieces of one split section share a URI; `chunk_id` tells them apart.
+- Until #10 lands the SQLite store, `wingline index` writes chunks to a JSONL file (`--out`, default `data/chunks.jsonl`, gitignored). That file is the hand-off.
+- Secret scan skips the whole file (SPEC §10). At the pinned seed it skips one file, `site/src/api/api.ts`, for a hardcoded dev CSRF token: the scanner is right about the shape, but the file is the frontend API client. Michael: keep it out, or add a per-source allowlist.
+- `tree-sitter` is pinned `<0.26`: 0.26.0 segfaulted walking the tree of real corpus files (e.g. `coderd/ai_providers.go`) on Linux x86_64 with Python 3.12; 0.25.2 parses all 2,589 files.
+- Why: the SPEC fixes neither a chunk size nor a doc anchor format, and storage is #10's job.
+
 ## Unchanged from SPEC
 Tauri v2 (Rust capture + React/TS UI), Python 3.12 + FastAPI, tree-sitter chunking with sliding-window fallback, the hybrid retrieval design, the answer policy and verifier (SPEC §6), the latency budget, the data contracts' fields, the spikes in §12, and the STT choice between Deepgram and AssemblyAI made at spike S2.
