@@ -10,12 +10,26 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "Wingline" }],
+    "windows": [
+      {
+        "title": "Wingline",
+        "width": 560,
+        "height": 820,
+        "minWidth": 380,
+        "minHeight": 480
+      }
+    ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:8765"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8765 ws://127.0.0.1:8765",
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
     }
   },
   "bundle": {
-    "icon": ["icons/icon.png", "icons/icon.ico"]
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ]
   }
 }

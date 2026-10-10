@@ -2,14 +2,14 @@
 
 Wingline is AGPL-3.0-or-later. This file lists every third-party dependency in the lockfiles and whether its license is compatible.
 Every license below was read from package metadata (Python distribution metadata, `package-lock.json`, `cargo metadata`), not written from memory.
-Snapshot: 2026-10-10. Python updated for ingestion (#9) and retrieval (#10); npm and Rust from the desktop skeleton (#5).
+Snapshot: 2026-10-10. Python updated for ingestion (#9) and retrieval (#10); npm and Rust from the desktop skeleton (#5); npm updated for the console UI (#17).
 
 ## Summary
 
 | Ecosystem | Packages | Shipped / runtime | Dev or build-only | Needs review |
 |---|---|---|---|---|
 | Python (`services/backend/uv.lock`) | 54 | 43 | 11 | 0 |
-| npm (`package-lock.json`) | 59 | 3 | 56 | 0 |
+| npm (`package-lock.json`) | 60 | 4 | 56 | 0 |
 | Rust (`apps/desktop/src-tauri/Cargo.lock`, macOS + Windows targets) | 266 | 206 | 60 | 0 |
 
 **Verdict: no incompatible licenses found.** Everything is permissive (MIT, BSD, ISC, Apache-2.0, Zlib, Unicode-3.0, 0BSD, CC0, Unlicense, PSF-2.0), MPL-2.0, or a dual/multi-license with at least one of those options.
@@ -100,13 +100,14 @@ Runtime counts: MIT 8, BSD-3-Clause 4, Apache-2.0 1, PSF-2.0 1. Dev counts: MIT 
 
 ## npm
 
-Only `react`, `react-dom` and `scheduler` end up in the app bundle. Everything else is a dev or build tool (`"dev": true` in the lockfile). Platform-specific binaries (`@rolldown/binding-*`, `@tauri-apps/cli-*`, `lightningcss-*`, `fsevents`) are optional packages, and npm installs only the one that matches the host.
+Only `react`, `react-dom`, `scheduler` and `@tauri-apps/api` end up in the app bundle. Everything else is a dev or build tool (`"dev": true` in the lockfile). Platform-specific binaries (`@rolldown/binding-*`, `@tauri-apps/cli-*`, `lightningcss-*`, `fsevents`) are optional packages, and npm installs only the one that matches the host.
 
 | Package | Version | License | Direct / transitive | Shipped / dev |
 |---|---|---|---|---|
 | react | 19.3.0 | MIT | direct | shipped |
 | react-dom | 19.3.0 | MIT | direct | shipped |
 | scheduler | 0.28.0 | MIT | transitive | shipped |
+| @tauri-apps/api | 2.12.2 | Apache-2.0 OR MIT | direct | shipped (console UI #17: always-on-top window call) |
 | @tauri-apps/cli | 2.12.1 | Apache-2.0 OR MIT | direct | dev |
 | @types/react | 19.3.0 | MIT | direct | dev |
 | @types/react-dom | 19.3.0 | MIT | direct | dev |
@@ -121,7 +122,7 @@ Transitive dev/build packages, grouped by license:
 - **BSD-3-Clause** (1): source-map-js 1.2.2.
 - **ISC** (1): picocolors 1.1.1.
 
-npm counts: MIT 31 (3 shipped), Apache-2.0 OR MIT 12, MPL-2.0 12, Apache-2.0 2, BSD-3-Clause 1, ISC 1.
+npm counts: MIT 31 (3 shipped), Apache-2.0 OR MIT 13 (1 shipped), MPL-2.0 12, Apache-2.0 2, BSD-3-Clause 1, ISC 1.
 
 ## Rust
 
