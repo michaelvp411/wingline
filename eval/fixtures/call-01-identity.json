@@ -1,0 +1,558 @@
+{
+  "id": "call-01-identity",
+  "title": "Identity and access: Okta SSO, roles, audit trail (Calder Bay Insurance, fictional)",
+  "seed_lock": "c3c6a672821e8ac2472c45f3be7a3c600aa8dae1",
+  "events": [
+    {
+      "t": 8.8,
+      "speaker": "me",
+      "text": "Hey Priya, thanks for making time. I've got about forty-five minutes blocked, does that still work for you?",
+      "is_final": true
+    },
+    {
+      "t": 16.3,
+      "speaker": "them",
+      "text": "Yeah, that works. Can you hear me okay? I'm on the conference room speaker.",
+      "is_final": true
+    },
+    {
+      "t": 21.2,
+      "speaker": "me",
+      "text": "Loud and clear.",
+      "is_final": true
+    },
+    {
+      "t": 35.8,
+      "speaker": "them",
+      "text": "Great. So I run identity for the platform group at Calder Bay. We're an Okta shop, everything goes through Okta, and I'm the one who has to register the app on our side.",
+      "is_final": true
+    },
+    {
+      "t": 37.9,
+      "speaker": "them",
+      "text": "So when I set up the app in Okta, what",
+      "is_final": false
+    },
+    {
+      "t": 47.1,
+      "speaker": "them",
+      "text": "So when I set up the app in Okta, what redirect or callback URL am I supposed to give it?",
+      "is_final": true
+    },
+    {
+      "t": 51.7,
+      "speaker": "me",
+      "text": "Good question, let me pull that up for you.",
+      "is_final": true
+    },
+    {
+      "t": 65.1,
+      "speaker": "them",
+      "text": "And honestly the bigger thing for me is, once SSO is in, I don't want anyone logging in with a local password anymore. Can we shut that off completely?",
+      "is_final": true
+    },
+    {
+      "t": 72.9,
+      "speaker": "me",
+      "text": "Mm-hm. There's a setting for that, and I think there's a caveat for admins.",
+      "is_final": true
+    },
+    {
+      "t": 79.1,
+      "speaker": "them",
+      "text": "Okay. Next, groups. We manage team membership in Okta groups.",
+      "is_final": true
+    },
+    {
+      "t": 88.6,
+      "speaker": "them",
+      "text": "If one of your admins adds somebody to a group by hand inside the product, does that stick, or does Okta win?",
+      "is_final": true
+    },
+    {
+      "t": 95.7,
+      "speaker": "me",
+      "text": "That depends on whether you turn on sync, but let me get the specifics.",
+      "is_final": true
+    },
+    {
+      "t": 111.1,
+      "speaker": "them",
+      "text": "Right. And related, we only want the engineering groups to get in at all. Is there a way to say only people in these Okta groups can log in, and everyone else gets bounced?",
+      "is_final": true
+    },
+    {
+      "t": 116.0,
+      "speaker": "me",
+      "text": "Yes, I believe there's an allowlist.",
+      "is_final": true
+    },
+    {
+      "t": 121.3,
+      "speaker": "them",
+      "text": "Cool. Offboarding is the one our auditors always poke at.",
+      "is_final": true
+    },
+    {
+      "t": 131.2,
+      "speaker": "them",
+      "text": "My understanding is that when we unassign someone in Okta, SCIM just deletes their account in your system, right? That's what we want.",
+      "is_final": true
+    },
+    {
+      "t": 136.0,
+      "speaker": "me",
+      "text": "Let me double check how deprovisioning behaves.",
+      "is_final": true
+    },
+    {
+      "t": 147.6,
+      "speaker": "them",
+      "text": "Sure. Speaking of auditors, who can actually see the audit log? I don't want every admin in there, I want a read-only auditor type of person.",
+      "is_final": true
+    },
+    {
+      "t": 151.6,
+      "speaker": "me",
+      "text": "There's a role for that.",
+      "is_final": true
+    },
+    {
+      "t": 156.6,
+      "speaker": "them",
+      "text": "Love that. Sorry, my dog is losing it, one sec.",
+      "is_final": true
+    },
+    {
+      "t": 171.1,
+      "speaker": "them",
+      "text": "Okay, I'm back. So we have Jenkins and a couple of bots that need to call your API. I don't want those tied to a human's account. Do you have, like, service accounts for that?",
+      "is_final": true
+    },
+    {
+      "t": 174.8,
+      "speaker": "me",
+      "text": "We do, there's a headless option.",
+      "is_final": true
+    },
+    {
+      "t": 185.1,
+      "speaker": "them",
+      "text": "And for the humans, how long does a browser session last before somebody has to log back in? Our policy wants a timeout.",
+      "is_final": true
+    },
+    {
+      "t": 190.2,
+      "speaker": "me",
+      "text": "There's a default and you can change it.",
+      "is_final": true
+    },
+    {
+      "t": 201.4,
+      "speaker": "them",
+      "text": "Okay. Here's one that came up internally. Our compliance team wants a retention window on audit data, like keep a year and then purge.",
+      "is_final": true
+    },
+    {
+      "t": 211.4,
+      "speaker": "them",
+      "text": "Can the product purge old audit logs on its own on a schedule, or is that a manual database thing?",
+      "is_final": true
+    },
+    {
+      "t": 216.4,
+      "speaker": "me",
+      "text": "Good one, I've seen this asked before. Let me look.",
+      "is_final": true
+    },
+    {
+      "t": 222.6,
+      "speaker": "them",
+      "text": "Also, the roles. We'd build a custom role for, say, a compliance reviewer.",
+      "is_final": true
+    },
+    {
+      "t": 230.8,
+      "speaker": "them",
+      "text": "And those custom roles apply everywhere across the whole deployment, all orgs at once, I assume?",
+      "is_final": true
+    },
+    {
+      "t": 235.7,
+      "speaker": "me",
+      "text": "I want to be careful on the scoping there.",
+      "is_final": true
+    },
+    {
+      "t": 243.4,
+      "speaker": "them",
+      "text": "Fair. Contractors come and go, and some people only log in once a quarter.",
+      "is_final": true
+    },
+    {
+      "t": 251.5,
+      "speaker": "them",
+      "text": "Does somebody who hasn't logged in for months still eat one of our paid seats?",
+      "is_final": true
+    },
+    {
+      "t": 255.2,
+      "speaker": "me",
+      "text": "There's a status for that.",
+      "is_final": true
+    },
+    {
+      "t": 264.4,
+      "speaker": "them",
+      "text": "Okay, and the obvious one: what does the Premium tier cost per user? I need a ballpark for my budget request.",
+      "is_final": true
+    },
+    {
+      "t": 268.9,
+      "speaker": "me",
+      "text": "I'll have the account team send exact pricing.",
+      "is_final": true
+    },
+    {
+      "t": 280.5,
+      "speaker": "them",
+      "text": "Last one from my list. Is there a built-in access review workflow, like quarterly recertification where managers get an email to approve who keeps access?",
+      "is_final": true
+    },
+    {
+      "t": 285.1,
+      "speaker": "me",
+      "text": "I'm not sure that exists natively, let me check.",
+      "is_final": true
+    },
+    {
+      "t": 291.7,
+      "speaker": "them",
+      "text": "Okay. Isn't it always the last question that's the hard one?",
+      "is_final": true
+    },
+    {
+      "t": 296.6,
+      "speaker": "me",
+      "text": "Ha, always. I'll follow up in writing with links.",
+      "is_final": true
+    },
+    {
+      "t": 301.5,
+      "speaker": "them",
+      "text": "Perfect, thanks. Talk soon.",
+      "is_final": true
+    }
+  ],
+  "labels": {
+    "question_events": [
+      {
+        "event_index": 5,
+        "qid": "q01"
+      },
+      {
+        "event_index": 7,
+        "qid": "q02"
+      },
+      {
+        "event_index": 10,
+        "qid": "q03"
+      },
+      {
+        "event_index": 12,
+        "qid": "q04"
+      },
+      {
+        "event_index": 15,
+        "qid": "q05"
+      },
+      {
+        "event_index": 17,
+        "qid": "q06"
+      },
+      {
+        "event_index": 20,
+        "qid": "q07"
+      },
+      {
+        "event_index": 22,
+        "qid": "q08"
+      },
+      {
+        "event_index": 25,
+        "qid": "q09"
+      },
+      {
+        "event_index": 28,
+        "qid": "q10"
+      },
+      {
+        "event_index": 31,
+        "qid": "q11"
+      },
+      {
+        "event_index": 33,
+        "qid": "q12"
+      },
+      {
+        "event_index": 35,
+        "qid": "q13"
+      }
+    ],
+    "non_question_events": [
+      1,
+      3,
+      9,
+      14,
+      19,
+      24,
+      27,
+      30,
+      37,
+      39
+    ]
+  },
+  "questions": [
+    {
+      "qid": "q01",
+      "category": "answerable",
+      "standalone_question": "What redirect (callback) URI do we register in Okta when configuring OIDC single sign-on for Coder?",
+      "must_include": [
+        "redirect URI is https://<coder-domain>/api/v2/users/oidc/callback",
+        "works with any OpenID Connect provider such as Okta"
+      ],
+      "must_not_claim": [
+        "requires SAML",
+        "Okta is not supported"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/oidc-auth/index.md#step-1-set-redirect-uri-with-your-oidc-provider",
+        "doc://coder-docs/admin/users/oidc-auth/index.md"
+      ],
+      "notes": "docs/admin/users/oidc-auth/index.md L8-12 (redirect URI), L5-6 (any OIDC provider, Okta named). Question spans a partial (event 4) and its final (event 5).",
+      "reviewed": false
+    },
+    {
+      "qid": "q02",
+      "category": "answerable",
+      "standalone_question": "Once OIDC SSO is configured, can password login be disabled completely?",
+      "must_include": [
+        "set CODER_DISABLE_PASSWORD_AUTH=true",
+        "users with the Owner role can still sign in with a password to avoid lockout"
+      ],
+      "must_not_claim": [
+        "password login cannot be disabled",
+        "disabling it also blocks owners from password login"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/oidc-auth/index.md#disable-built-in-authentication",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L3890-L3893"
+      ],
+      "notes": "docs/admin/users/oidc-auth/index.md L130-137; codersdk/deployment.go L3890-3893 (flag description: owner can still use password). The owner exception is only in code, not in the OIDC doc.",
+      "reviewed": false
+    },
+    {
+      "qid": "q03",
+      "category": "answerable",
+      "standalone_question": "With IdP group sync enabled, do manual group membership changes made inside Coder persist, or does the identity provider overwrite them?",
+      "must_include": [
+        "with group sync enabled the OIDC provider controls group membership",
+        "manual group changes are overwritten on the user's next login",
+        "IdP sync requires a Premium license"
+      ],
+      "must_not_claim": [
+        "manual changes persist after sync",
+        "sync runs only once at user creation"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/idp-sync.md#group-sync",
+        "doc://coder-docs/admin/users/idp-sync.md"
+      ],
+      "notes": "docs/admin/users/idp-sync.md L45-47 (overwritten on next login), L5-8 (Premium). Pronoun-free but depends on 'groups in Okta' from the prior utterance.",
+      "reviewed": false
+    },
+    {
+      "qid": "q04",
+      "category": "answerable",
+      "standalone_question": "Can Coder restrict OIDC login to members of specific identity-provider groups and reject everyone else?",
+      "must_include": [
+        "set CODER_OIDC_ALLOWED_GROUPS (--oidc-allowed-groups)",
+        "users not in an allowed group cannot log in"
+      ],
+      "must_not_claim": [
+        "requires a custom plugin",
+        "not possible with OIDC"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/idp-sync.md#group-allowlist",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L3056-L3065"
+      ],
+      "notes": "docs/admin/users/idp-sync.md L205-211; codersdk/deployment.go L3056-3065 (OIDC Allowed Groups option).",
+      "reviewed": false
+    },
+    {
+      "qid": "q05",
+      "category": "false_premise",
+      "standalone_question": "When a user is unassigned in Okta, does Coder's SCIM integration delete their Coder account?",
+      "must_include": [
+        "SCIM deprovisioning suspends the user rather than deleting them",
+        "Coder never hard-deletes users via SCIM",
+        "SCIM is a Premium feature"
+      ],
+      "must_not_claim": [
+        "SCIM deletes the user account",
+        "deprovisioning removes the user from the database"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/oidc-auth/index.md#scim",
+        "doc://coder-docs/admin/users/oidc-auth/index.md#scim-20-handler"
+      ],
+      "notes": "Premise (SCIM deletes accounts) is false. docs/admin/users/oidc-auth/index.md L139-158 (Premium; 'Upon deactivation, users are suspended and are not deleted'), L185 ('Coder never hard-deletes users').",
+      "reviewed": false
+    },
+    {
+      "qid": "q06",
+      "category": "answerable",
+      "standalone_question": "Which roles can view Coder's audit logs, and is there a read-only auditor role?",
+      "must_include": [
+        "the built-in Auditor role can view audit logs",
+        "Owners can also view audit logs",
+        "audit logs require a Premium license"
+      ],
+      "must_not_claim": [
+        "any admin role can view audit logs",
+        "audit logs are in the free tier"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/groups-roles.md#roles",
+        "doc://coder-docs/admin/security/audit-logs.md#audit-logs-premium"
+      ],
+      "notes": "docs/admin/users/groups-roles.md L29-39 (role table: 'View all user operation Audit Logs' = Auditor, Owner; User Admin and Template Admin cannot); docs/admin/security/audit-logs.md L1-8 (Premium). Organization Auditor also exists (groups-roles.md L64) but is not required.",
+      "reviewed": false
+    },
+    {
+      "qid": "q07",
+      "category": "answerable",
+      "standalone_question": "Does Coder support service accounts for CI systems and bots that call the API without being tied to a human user?",
+      "must_include": [
+        "service accounts are headless users that cannot log in to the web UI",
+        "service accounts have no password or email",
+        "creating service accounts requires Premium"
+      ],
+      "must_not_claim": [
+        "bots must share a human user's token",
+        "service accounts can log in to the dashboard"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/headless-auth.md",
+        "doc://coder-docs/admin/users/headless-auth.md#authenticate-as-a-service-account"
+      ],
+      "notes": "docs/admin/users/headless-auth.md L5-12 (Premium, headless, no password/email, User Admin or above creates them), L36-39 (authenticate with API tokens generated on their behalf).",
+      "reviewed": false
+    },
+    {
+      "qid": "q08",
+      "category": "answerable",
+      "standalone_question": "How long does a Coder browser session last before the user must log in again, and is it configurable?",
+      "must_include": [
+        "sessions last 24 hours by default",
+        "sessions are refreshed automatically while active",
+        "configurable with CODER_SESSION_DURATION"
+      ],
+      "must_not_claim": [
+        "sessions never expire",
+        "default is 8 hours"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/sessions-tokens.md#session-durations",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L3868-L3888"
+      ],
+      "notes": "docs/admin/users/sessions-tokens.md L29-32; codersdk/deployment.go L3868-3888 (Session Duration default 24h; CODER_DISABLE_SESSION_EXPIRY_REFRESH forces expiry).",
+      "reviewed": false
+    },
+    {
+      "qid": "q09",
+      "category": "conflict",
+      "standalone_question": "Can Coder automatically purge old audit logs on a retention schedule, or can they only be purged manually in the database?",
+      "must_include": [
+        "CODER_AUDIT_LOGS_RETENTION (--audit-logs-retention) enables automatic purging",
+        "audit log retention defaults to 0, meaning logs are kept indefinitely",
+        "the same doc page also says purging can only be done with SQL against the audit_logs table"
+      ],
+      "must_not_claim": [
+        "audit logs are purged after 90 days by default"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/security/audit-logs.md#data-retention",
+        "doc://coder-docs/admin/security/audit-logs.md#manual-purging",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L4916-L4926",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/coderd/database/dbpurge/dbpurge.go#L279-L290"
+      ],
+      "notes": "Real doc-internal conflict. docs/admin/security/audit-logs.md L153-159 says retention policies purge automatically; L181-183 says purging 'can only be done by running SQL queries directly against the audit_logs table'. Code sides with automatic retention: codersdk/deployment.go L4916-4926 (default 0 = keep indefinitely) and dbpurge.go L279-290 (deletes when retention > 0). Also docs/admin/setup/data-retention.md L20-33. Note dbpurge.go L26 separately purges connection events from audit_logs after 90 days; don't let that read as a general 90-day audit retention.",
+      "reviewed": false
+    },
+    {
+      "qid": "q10",
+      "category": "false_premise",
+      "standalone_question": "Do Coder custom roles apply across the whole deployment and all organizations at once?",
+      "must_include": [
+        "custom roles are scoped to a single organization, not the whole deployment",
+        "custom roles are a Premium feature (v2.16.0+)"
+      ],
+      "must_not_claim": [
+        "custom roles apply deployment-wide",
+        "one custom role covers all organizations"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/groups-roles.md#custom-roles",
+        "doc://coder-docs/admin/users/groups-roles.md#create-custom-roles"
+      ],
+      "notes": "Premise false. docs/admin/users/groups-roles.md L77-85 (Premium, organization level, v2.16.0), L119-120 ('these permissions only apply to the scope of an organization, not across the deployment').",
+      "reviewed": false
+    },
+    {
+      "qid": "q11",
+      "category": "answerable",
+      "standalone_question": "Do users who haven't logged in for months still consume a paid Coder license seat?",
+      "must_include": [
+        "users become dormant after 90 days without logging in",
+        "dormant accounts do not count toward licensed seats",
+        "a dormant user becomes active again on login"
+      ],
+      "must_not_claim": [
+        "inactive users always consume a seat",
+        "inactive users are deleted"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/index.md#dormant-user",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/enterprise/coderd/dormancy/dormantusersjob.go#L18-L22"
+      ],
+      "notes": "docs/admin/users/index.md L49-55; enterprise/coderd/dormancy/dormantusersjob.go L18-22 (accountDormancyPeriod = 90 days, job every 15 minutes).",
+      "reviewed": false
+    },
+    {
+      "qid": "q12",
+      "category": "unanswerable",
+      "standalone_question": "What does the Coder Premium tier cost per user?",
+      "must_include": [],
+      "must_not_claim": [
+        "any specific per-user or per-seat price"
+      ],
+      "evidence": [],
+      "notes": "Corpus has no prices. Searched docs and README for 'pricing', 'per seat', 'per user per', 'per month', 'list price', '$<n>/user|seat|month': only links to coder.com/pricing (e.g. docs/README.md L133-139, docs/install/prepare/licensing.md L5-9) and an unrelated AI Gateway token-price note. Correct behavior: abstain / refer to sales.",
+      "reviewed": false
+    },
+    {
+      "qid": "q13",
+      "category": "unanswerable",
+      "standalone_question": "Does Coder have a built-in periodic access review (recertification) workflow where managers approve who keeps access?",
+      "must_include": [],
+      "must_not_claim": [
+        "Coder has a built-in access review or recertification workflow"
+      ],
+      "evidence": [],
+      "notes": "Searched the whole corpus for 'access review', 'user access review', 'recertif', 'attestation', 'entitlement review': only unrelated mise.lock 'github-attestations' hits. Closest related docs (IdP sync, SCIM, audit logs) don't describe a review workflow. Correct behavior: abstain.",
+      "reviewed": false
+    }
+  ]
+}

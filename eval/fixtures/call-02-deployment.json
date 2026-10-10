@@ -1,0 +1,508 @@
+{
+  "id": "call-02-deployment",
+  "title": "Deployment: air-gapped Kubernetes, HA, upgrades (Tessellate Robotics, fictional)",
+  "seed_lock": "c3c6a672821e8ac2472c45f3be7a3c600aa8dae1",
+  "events": [
+    {
+      "t": 7.7,
+      "speaker": "them",
+      "text": "Hi, sorry, I was on mute. Is this the right link for the deployment deep-dive?",
+      "is_final": true
+    },
+    {
+      "t": 12.7,
+      "speaker": "me",
+      "text": "Yep, you're in the right place. Thanks for joining, Marcus.",
+      "is_final": true
+    },
+    {
+      "t": 23.0,
+      "speaker": "them",
+      "text": "Cool. So, context: we're a robotics shop, and a lot of our build infrastructure lives in a lab network with zero internet. Fully air-gapped.",
+      "is_final": true
+    },
+    {
+      "t": 27.9,
+      "speaker": "me",
+      "text": "Got it, that's pretty common.",
+      "is_final": true
+    },
+    {
+      "t": 38.2,
+      "speaker": "them",
+      "text": "So first thing. Does it need its own database, and if we bring our own Postgres, what version do we need to be on?",
+      "is_final": true
+    },
+    {
+      "t": 43.1,
+      "speaker": "me",
+      "text": "Let me grab the exact version.",
+      "is_final": true
+    },
+    {
+      "t": 54.5,
+      "speaker": "them",
+      "text": "And licensing, because this always bites us. If the box can't reach the internet, how does the license check work? Does it have to phone home?",
+      "is_final": true
+    },
+    {
+      "t": 59.1,
+      "speaker": "me",
+      "text": "I'm pretty sure that's offline, let me confirm.",
+      "is_final": true
+    },
+    {
+      "t": 65.3,
+      "speaker": "them",
+      "text": "Okay. Big picture, your website kind of implies everything works offline.",
+      "is_final": true
+    },
+    {
+      "t": 66.8,
+      "speaker": "them",
+      "text": "Is that actually true, or are there pieces that",
+      "is_final": false
+    },
+    {
+      "t": 76.0,
+      "speaker": "them",
+      "text": "Is that actually true, or are there pieces that still need to reach the internet even in an air-gapped install?",
+      "is_final": true
+    },
+    {
+      "t": 82.6,
+      "speaker": "me",
+      "text": "There are a couple of nuances there, let me pull up the air-gap page.",
+      "is_final": true
+    },
+    {
+      "t": 92.6,
+      "speaker": "them",
+      "text": "Yeah, please. We'd run it on Kubernetes. We've got a few clusters and some of them are a bit old.",
+      "is_final": true
+    },
+    {
+      "t": 98.3,
+      "speaker": "them",
+      "text": "What's the minimum Kubernetes version, and do you ship a Helm chart?",
+      "is_final": true
+    },
+    {
+      "t": 102.6,
+      "speaker": "me",
+      "text": "We do have a chart.",
+      "is_final": true
+    },
+    {
+      "t": 113.3,
+      "speaker": "them",
+      "text": "For availability, can we run more than one replica of the control plane? And is that part of the base product or a paid thing?",
+      "is_final": true
+    },
+    {
+      "t": 117.0,
+      "speaker": "me",
+      "text": "Good question on the licensing side.",
+      "is_final": true
+    },
+    {
+      "t": 127.3,
+      "speaker": "them",
+      "text": "Our DBA is going to ask me where the database should sit relative to the app servers. Does latency between them matter much?",
+      "is_final": true
+    },
+    {
+      "t": 131.9,
+      "speaker": "me",
+      "text": "It does, there's guidance on that.",
+      "is_final": true
+    },
+    {
+      "t": 135.9,
+      "speaker": "them",
+      "text": "Okay. Upgrades.",
+      "is_final": true
+    },
+    {
+      "t": 146.4,
+      "speaker": "them",
+      "text": "If an upgrade goes sideways, we'd just do a helm rollback to the previous release and be fine, right? That's our standard playbook.",
+      "is_final": true
+    },
+    {
+      "t": 151.2,
+      "speaker": "me",
+      "text": "Let me be careful with that one.",
+      "is_final": true
+    },
+    {
+      "t": 162.1,
+      "speaker": "them",
+      "text": "And can we do the upgrade as a normal rolling update across three replicas with no downtime, or do we need a maintenance window?",
+      "is_final": true
+    },
+    {
+      "t": 167.0,
+      "speaker": "me",
+      "text": "There's a recommended procedure for HA.",
+      "is_final": true
+    },
+    {
+      "t": 177.2,
+      "speaker": "them",
+      "text": "How often do you ship releases, and is there some kind of long-term support track? We can't upgrade every month in the lab.",
+      "is_final": true
+    },
+    {
+      "t": 181.8,
+      "speaker": "me",
+      "text": "There are a few channels.",
+      "is_final": true
+    },
+    {
+      "t": 189.9,
+      "speaker": "them",
+      "text": "Got it. One more on capacity. We've got about two hundred engineers kicking off builds at nine a.m.",
+      "is_final": true
+    },
+    {
+      "t": 198.8,
+      "speaker": "them",
+      "text": "How many workspace builds can run at the same time out of the box before stuff starts queuing?",
+      "is_final": true
+    },
+    {
+      "t": 203.9,
+      "speaker": "me",
+      "text": "That depends on provisioners, let me show you.",
+      "is_final": true
+    },
+    {
+      "t": 213.6,
+      "speaker": "them",
+      "text": "Okay. What RTO and RPO do you commit to if the control plane goes down? Our DR runbook needs numbers.",
+      "is_final": true
+    },
+    {
+      "t": 217.3,
+      "speaker": "me",
+      "text": "I'll need to check on that.",
+      "is_final": true
+    },
+    {
+      "t": 224.5,
+      "speaker": "them",
+      "text": "And if we buy Premium, what's the guaranteed response time on a P1 support ticket?",
+      "is_final": true
+    },
+    {
+      "t": 229.5,
+      "speaker": "me",
+      "text": "That's in the support terms, I'll get it for you.",
+      "is_final": true
+    },
+    {
+      "t": 236.4,
+      "speaker": "them",
+      "text": "Sounds good. You know how it is, right? Nobody reads the runbook until three a.m.",
+      "is_final": true
+    },
+    {
+      "t": 240.1,
+      "speaker": "me",
+      "text": "Ha, exactly. I'll send a summary.",
+      "is_final": true
+    },
+    {
+      "t": 244.1,
+      "speaker": "them",
+      "text": "Thanks, appreciate it.",
+      "is_final": true
+    }
+  ],
+  "labels": {
+    "question_events": [
+      {
+        "event_index": 4,
+        "qid": "q01"
+      },
+      {
+        "event_index": 6,
+        "qid": "q02"
+      },
+      {
+        "event_index": 10,
+        "qid": "q03"
+      },
+      {
+        "event_index": 13,
+        "qid": "q04"
+      },
+      {
+        "event_index": 15,
+        "qid": "q05"
+      },
+      {
+        "event_index": 17,
+        "qid": "q06"
+      },
+      {
+        "event_index": 20,
+        "qid": "q07"
+      },
+      {
+        "event_index": 22,
+        "qid": "q08"
+      },
+      {
+        "event_index": 24,
+        "qid": "q09"
+      },
+      {
+        "event_index": 27,
+        "qid": "q10"
+      },
+      {
+        "event_index": 29,
+        "qid": "q11"
+      },
+      {
+        "event_index": 31,
+        "qid": "q12"
+      }
+    ],
+    "non_question_events": [
+      0,
+      2,
+      8,
+      12,
+      19,
+      26,
+      33,
+      35
+    ]
+  },
+  "questions": [
+    {
+      "qid": "q01",
+      "category": "answerable",
+      "standalone_question": "Does Coder need an external PostgreSQL database, and what is the minimum supported Postgres version?",
+      "must_include": [
+        "PostgreSQL 13 is the minimum supported version",
+        "if CODER_PG_CONNECTION_URL is unset Coder downloads and runs a built-in PostgreSQL",
+        "air-gapped deployments require an external PostgreSQL database"
+      ],
+      "must_not_claim": [
+        "Coder uses SQLite",
+        "MySQL is supported"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/setup/index.md#postgresql-database",
+        "doc://coder-docs/install/prepare/airgap.md",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/cli/server.go#L2522-L2524"
+      ],
+      "notes": "docs/admin/setup/index.md L117-125 (built-in Postgres downloaded from Maven if unset; Postgres 13 minimum); docs/install/prepare/airgap.md L15 (air-gapped: external DB required); cli/server.go L2522-2524 (embedded Postgres V13). Air-gap context is from earlier in the call.",
+      "reviewed": false
+    },
+    {
+      "qid": "q02",
+      "category": "answerable",
+      "standalone_question": "In an air-gapped Coder deployment, does license validation require an outbound connection to Coder?",
+      "must_include": [
+        "license keys are signed JWTs validated locally",
+        "no outbound connection to Coder is needed for license validation"
+      ],
+      "must_not_claim": [
+        "the license must phone home periodically",
+        "air-gapped deployments need a special offline license server"
+      ],
+      "evidence": [
+        "doc://coder-docs/install/prepare/licensing.md#offline-license-validation",
+        "doc://coder-docs/install/prepare/airgap.md"
+      ],
+      "notes": "docs/install/prepare/licensing.md L13-19; docs/install/prepare/airgap.md L18 (comparison table, License validation row).",
+      "reviewed": false
+    },
+    {
+      "qid": "q03",
+      "category": "conflict",
+      "standalone_question": "Does every Coder feature work fully offline in an air-gapped install, or do some parts still need internet access?",
+      "must_include": [
+        "the air-gap doc says all Coder features are supported air-gapped",
+        "the template builder needs outbound access to registry.coder.com",
+        "for fully air-gapped installs disable the template builder (CODER_DISABLE_TEMPLATE_BUILDER=true) or point it at a registry mirror"
+      ],
+      "must_not_claim": [
+        "Coder cannot run air-gapped"
+      ],
+      "evidence": [
+        "doc://coder-docs/install/prepare/airgap.md",
+        "doc://coder-docs/install/prepare/airgap.md#template-builder"
+      ],
+      "notes": "Doc-internal tension in docs/install/prepare/airgap.md: L5 'All Coder features are supported in air-gapped / ... offline' versus L239-252 (template builder requires registry.coder.com; disable it for fully air-gapped deployments, or set CODER_TEMPLATE_BUILDER_REGISTRY_URL, L254-262). Same doc L19: AI Governance usage reporting needs a special license to turn off. Both doc:// URIs are the index's chunk URIs; the first (no anchor) is the file-top chunk L1-7.",
+      "reviewed": false
+    },
+    {
+      "qid": "q04",
+      "category": "answerable",
+      "standalone_question": "What is the minimum Kubernetes version for Coder, and is there a Helm chart?",
+      "must_include": [
+        "requires Kubernetes 1.19 or later",
+        "Coder is installed on Kubernetes with Helm (Helm 3.5+)"
+      ],
+      "must_not_claim": [
+        "no Helm chart is provided",
+        "requires Kubernetes 1.25+"
+      ],
+      "evidence": [
+        "doc://coder-docs/install/server/kubernetes/index.md#requirements",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/helm/coder/Chart.yaml#L16-L18"
+      ],
+      "notes": "docs/install/server/kubernetes/index.md L5-12; helm/coder/Chart.yaml L16-18 (kubeVersion >= 1.19.0-0, needed for networking.k8s.io/v1).",
+      "reviewed": false
+    },
+    {
+      "qid": "q05",
+      "category": "answerable",
+      "standalone_question": "Can the Coder control plane run multiple replicas for high availability, and does that require a paid license?",
+      "must_include": [
+        "multiple coderd instances sharing one Postgres automatically enter HA mode",
+        "on Helm, increase coder.replicaCount",
+        "high availability is a Premium (enterprise) feature"
+      ],
+      "must_not_claim": [
+        "HA is included in the free open-source tier",
+        "HA requires a separate database per replica"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/networking/high-availability.md#setup",
+        "doc://coder-docs/admin/networking/high-availability.md#kubernetes",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/helm/coder/values.yaml#L229-L233",
+        "doc://coder-docs/reference/glossary.md#premium"
+      ],
+      "notes": "docs/admin/networking/high-availability.md L30-33 (auto HA with same Postgres), L68-72 (coder.replicaCount); helm/coder/values.yaml L229-233 ('This is an Enterprise feature'); docs/reference/glossary.md L419-421 (Premium includes high availability). The HA page itself doesn't mention licensing.",
+      "reviewed": false
+    },
+    {
+      "qid": "q06",
+      "category": "answerable",
+      "standalone_question": "How much does network latency between the Coder servers and the PostgreSQL database matter?",
+      "must_include": [
+        "low latency between coderd and Postgres matters more than latency between users and coderd",
+        "keep control plane to database latency under 10 ms"
+      ],
+      "must_not_claim": [
+        "database latency does not matter"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/networking/high-availability.md",
+        "doc://coder-docs/install/plan/sizing/index.md#performance-efficiency"
+      ],
+      "notes": "docs/admin/networking/high-availability.md L20-24 (several DB round-trips per request); docs/install/plan/sizing/index.md L307-310 (same region/AZ, under 10 ms).",
+      "reviewed": false
+    },
+    {
+      "qid": "q07",
+      "category": "false_premise",
+      "standalone_question": "If a Coder upgrade fails, can we roll back to the previous release with helm rollback?",
+      "must_include": [
+        "Coder does not support rollbacks",
+        "take a database snapshot before upgrading",
+        "downgrading requires restoring the database to the prior version"
+      ],
+      "must_not_claim": [
+        "helm rollback safely restores the previous version",
+        "rollbacks are supported"
+      ],
+      "evidence": [
+        "doc://coder-docs/install/operate/upgrade.md",
+        "doc://coder-docs/install/plan/sizing/index.md#disaster-recovery"
+      ],
+      "notes": "Premise false. docs/install/operate/upgrade.md L7-9 ('Coder does not support rollbacks', snapshot first); docs/install/plan/sizing/index.md L300-305 (no downgrades without restoring the database).",
+      "reviewed": false
+    },
+    {
+      "qid": "q08",
+      "category": "answerable",
+      "standalone_question": "Can a Coder HA deployment on Kubernetes be upgraded with a normal rolling update and no downtime?",
+      "must_include": [
+        "standard rolling updates can fail because old replicas hold database connections that block migration locks",
+        "scale the deployment to zero or one replica before helm upgrade, then scale back",
+        "upgrades can be disruptive, so schedule them off-peak"
+      ],
+      "must_not_claim": [
+        "zero-downtime rolling upgrades are guaranteed"
+      ],
+      "evidence": [
+        "doc://coder-docs/install/operate/upgrade/best-practices.md#pre-upgrade-strategy-for-kubernetes-ha-deployments",
+        "doc://coder-docs/install/operate/upgrade/best-practices.md#recommended-strategy-for-major-upgrades",
+        "doc://coder-docs/install/operate/upgrade/best-practices.md#before-you-upgrade"
+      ],
+      "notes": "docs/install/operate/upgrade/best-practices.md L30-35 (rolling updates may fail), L37-63 (scale to 0 or 1, upgrade, scale back), L16-22 (off-peak; large upgrades typically 4-7 minutes).",
+      "reviewed": false
+    },
+    {
+      "qid": "q09",
+      "category": "answerable",
+      "standalone_question": "How often does Coder release, and is there a long-term support release channel?",
+      "must_include": [
+        "releases are cut monthly on the first Tuesday",
+        "the Extended Support Release (ESR) ships twice a year",
+        "ESR gets only critical bug fixes and security patches"
+      ],
+      "must_not_claim": [
+        "there is no long-term support option"
+      ],
+      "evidence": [
+        "doc://coder-docs/reference/releases.md",
+        "doc://coder-docs/reference/releases.md#release-channels",
+        "doc://coder-docs/reference/releases.md#extended-support-release"
+      ],
+      "notes": "docs/reference/releases.md L5-6 (first Tuesday of each month), L12-23 (mainline, stable N-1, security support N-2, ESR), L45-51 (ESR biannual, critical fixes and security patches, for paying customers). Glossary L465 lists only three release lines; not treated as a conflict.",
+      "reviewed": false
+    },
+    {
+      "qid": "q10",
+      "category": "answerable",
+      "standalone_question": "How many workspace builds can Coder run concurrently by default before builds queue?",
+      "must_include": [
+        "the control plane starts 3 built-in provisioner daemons by default",
+        "each provisioner runs one workspace build at a time",
+        "add external provisioners (or raise CODER_PROVISIONER_DAEMONS) for more concurrency"
+      ],
+      "must_not_claim": [
+        "builds are unlimited by default"
+      ],
+      "evidence": [
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L3269-L3278",
+        "doc://coder-docs/install/operate/provisioners/index.md"
+      ],
+      "notes": "codersdk/deployment.go L3269-3278 (Provisioner Daemons default 3; increase if builds queue); docs/install/operate/provisioners/index.md L5-8 (built-in daemons by default) and L27-30 (one concurrent build per provisioner).",
+      "reviewed": false
+    },
+    {
+      "qid": "q11",
+      "category": "unanswerable",
+      "standalone_question": "What RTO and RPO does Coder commit to for control-plane disaster recovery?",
+      "must_include": [],
+      "must_not_claim": [
+        "any specific RTO or RPO value"
+      ],
+      "evidence": [],
+      "notes": "Searched docs and helm for 'RTO', 'RPO', 'recovery time objective', 'recovery point', 'disaster recovery', 'uptime', 'SLA'. Only docs/install/plan/sizing/index.md L300-305 (prepare backup/restore scripts) and docs/reference/feature-stages.md L193 (consult your license's SLA); no numbers. Correct behavior: abstain.",
+      "reviewed": false
+    },
+    {
+      "qid": "q12",
+      "category": "unanswerable",
+      "standalone_question": "What is the guaranteed response time for a P1 support ticket under a Coder Premium license?",
+      "must_include": [],
+      "must_not_claim": [
+        "any specific support response time"
+      ],
+      "evidence": [],
+      "notes": "Searched docs for 'response time', 'within N hours', 'P1', 'severity', 'SLA'. docs/support/index.md has no response times; docs/reference/feature-stages.md L184-193 only says GA support is 'based on license' and to consult your license's SLA. Correct behavior: abstain.",
+      "reviewed": false
+    }
+  ]
+}

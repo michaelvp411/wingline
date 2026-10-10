@@ -1,0 +1,534 @@
+{
+  "id": "call-03-envs-as-code",
+  "title": "Dev environments as code: templates, lifecycle, quotas, dev containers (Quillfeather Games, fictional)",
+  "seed_lock": "c3c6a672821e8ac2472c45f3be7a3c600aa8dae1",
+  "events": [
+    {
+      "t": 5.8,
+      "speaker": "me",
+      "text": "Hey Dana, thanks for hopping on. How's the week going?",
+      "is_final": true
+    },
+    {
+      "t": 11.2,
+      "speaker": "them",
+      "text": "Busy, but good. How about you, did you survive the conference?",
+      "is_final": true
+    },
+    {
+      "t": 16.1,
+      "speaker": "me",
+      "text": "Barely. So you wanted to dig into templates today.",
+      "is_final": true
+    },
+    {
+      "t": 25.0,
+      "speaker": "them",
+      "text": "Yeah. Our dev-ex team would own the environment definitions, and our platform folks already live in Terraform.",
+      "is_final": true
+    },
+    {
+      "t": 30.9,
+      "speaker": "them",
+      "text": "Are your templates some proprietary format, or is it actual Terraform?",
+      "is_final": true
+    },
+    {
+      "t": 35.5,
+      "speaker": "me",
+      "text": "It's Terraform, let me get you the details.",
+      "is_final": true
+    },
+    {
+      "t": 44.0,
+      "speaker": "them",
+      "text": "Nice. So devs pick things when they create a workspace. Region, instance size, that kind of stuff.",
+      "is_final": true
+    },
+    {
+      "t": 53.1,
+      "speaker": "them",
+      "text": "Can we lock some of those choices so once the workspace exists they can't change, say, the region later?",
+      "is_final": true
+    },
+    {
+      "t": 58.0,
+      "speaker": "me",
+      "text": "Yes, there's a mutability setting.",
+      "is_final": true
+    },
+    {
+      "t": 67.1,
+      "speaker": "them",
+      "text": "And the opposite, like a one-off checkbox, rebuild without cache this time, that doesn't stick around afterwards. Can it do that?",
+      "is_final": true
+    },
+    {
+      "t": 71.1,
+      "speaker": "me",
+      "text": "I think there's an ephemeral option.",
+      "is_final": true
+    },
+    {
+      "t": 77.6,
+      "speaker": "them",
+      "text": "Cost is the big thing for leadership. People leave workspaces running all weekend.",
+      "is_final": true
+    },
+    {
+      "t": 79.7,
+      "speaker": "them",
+      "text": "How does the auto stop thing decide",
+      "is_final": false
+    },
+    {
+      "t": 89.6,
+      "speaker": "them",
+      "text": "How does the auto stop thing decide that somebody's actually idle? Like, if I just have the dashboard open, does that count?",
+      "is_final": true
+    },
+    {
+      "t": 94.1,
+      "speaker": "me",
+      "text": "There's a specific list of what counts.",
+      "is_final": true
+    },
+    {
+      "t": 105.8,
+      "speaker": "them",
+      "text": "Okay. And for patching we want a forced restart. I was thinking we'd just give it a cron expression, like every weekday at 7 p.m., right?",
+      "is_final": true
+    },
+    {
+      "t": 109.8,
+      "speaker": "me",
+      "text": "Let me check how that's configured.",
+      "is_final": true
+    },
+    {
+      "t": 120.4,
+      "speaker": "them",
+      "text": "Can we cap how much each team spends? Like give a team a budget and stop them from spinning up more once they're over?",
+      "is_final": true
+    },
+    {
+      "t": 125.3,
+      "speaker": "me",
+      "text": "There's a quota system.",
+      "is_final": true
+    },
+    {
+      "t": 133.4,
+      "speaker": "them",
+      "text": "And workspaces that nobody's touched for a month, can those just get cleaned up automatically?",
+      "is_final": true
+    },
+    {
+      "t": 137.1,
+      "speaker": "me",
+      "text": "There's a dormancy feature.",
+      "is_final": true
+    },
+    {
+      "t": 142.2,
+      "speaker": "them",
+      "text": "Half our repos already have a devcontainer.json.",
+      "is_final": true
+    },
+    {
+      "t": 151.2,
+      "speaker": "them",
+      "text": "Can we reuse those as they are, and does that still work if the workspace itself is a Mac?",
+      "is_final": true
+    },
+    {
+      "t": 156.1,
+      "speaker": "me",
+      "text": "Mostly yes, with a caveat.",
+      "is_final": true
+    },
+    {
+      "t": 163.0,
+      "speaker": "them",
+      "text": "Startup time is the other complaint. Our big game-engine image takes forever to come up.",
+      "is_final": true
+    },
+    {
+      "t": 171.8,
+      "speaker": "them",
+      "text": "Is there a way to have workspaces already warmed up and waiting, so devs don't sit there for twenty minutes?",
+      "is_final": true
+    },
+    {
+      "t": 175.5,
+      "speaker": "me",
+      "text": "Yes, prebuilt workspaces.",
+      "is_final": true
+    },
+    {
+      "t": 186.7,
+      "speaker": "them",
+      "text": "When we push a new template version with a security patch, can we force everyone onto it, or do they get to ignore it?",
+      "is_final": true
+    },
+    {
+      "t": 191.6,
+      "speaker": "me",
+      "text": "There's a policy for that.",
+      "is_final": true
+    },
+    {
+      "t": 203.1,
+      "speaker": "them",
+      "text": "Okay, this one's from our security folks. When a workspace gets deleted, is it really gone, including the record in your database? They care about residual data.",
+      "is_final": true
+    },
+    {
+      "t": 208.3,
+      "speaker": "me",
+      "text": "Let me look at exactly what happens on delete.",
+      "is_final": true
+    },
+    {
+      "t": 219.4,
+      "speaker": "them",
+      "text": "We also need an approval step. Can workspace creation go through our ServiceNow approval flow, so a manager signs off before anything builds?",
+      "is_final": true
+    },
+    {
+      "t": 224.6,
+      "speaker": "me",
+      "text": "I'm not aware of that integration, I'll check.",
+      "is_final": true
+    },
+    {
+      "t": 235.4,
+      "speaker": "them",
+      "text": "Last one. We run on spot instances a lot. Does it automatically checkpoint a workspace's state before the cloud reclaims the spot node?",
+      "is_final": true
+    },
+    {
+      "t": 240.0,
+      "speaker": "me",
+      "text": "I'd have to check.",
+      "is_final": true
+    },
+    {
+      "t": 244.9,
+      "speaker": "them",
+      "text": "Cool, that's my list. Easy, right?",
+      "is_final": true
+    },
+    {
+      "t": 248.9,
+      "speaker": "me",
+      "text": "Ha. I'll send notes and links.",
+      "is_final": true
+    }
+  ],
+  "labels": {
+    "question_events": [
+      {
+        "event_index": 4,
+        "qid": "q01"
+      },
+      {
+        "event_index": 7,
+        "qid": "q02"
+      },
+      {
+        "event_index": 9,
+        "qid": "q03"
+      },
+      {
+        "event_index": 13,
+        "qid": "q04"
+      },
+      {
+        "event_index": 15,
+        "qid": "q05"
+      },
+      {
+        "event_index": 17,
+        "qid": "q06"
+      },
+      {
+        "event_index": 19,
+        "qid": "q07"
+      },
+      {
+        "event_index": 22,
+        "qid": "q08"
+      },
+      {
+        "event_index": 25,
+        "qid": "q09"
+      },
+      {
+        "event_index": 27,
+        "qid": "q10"
+      },
+      {
+        "event_index": 29,
+        "qid": "q11"
+      },
+      {
+        "event_index": 31,
+        "qid": "q12"
+      },
+      {
+        "event_index": 33,
+        "qid": "q13"
+      }
+    ],
+    "non_question_events": [
+      1,
+      3,
+      6,
+      11,
+      21,
+      24,
+      35
+    ]
+  },
+  "questions": [
+    {
+      "qid": "q01",
+      "category": "answerable",
+      "standalone_question": "Are Coder templates written in a proprietary format or in standard Terraform?",
+      "must_include": [
+        "templates are written in standard Terraform",
+        "you don't need to know Terraform to start: the template builder and Coder Registry provide starting templates"
+      ],
+      "must_not_claim": [
+        "templates use a proprietary DSL",
+        "templates are YAML only"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/templates/index.md",
+        "doc://coder-docs/README.md#how-coder-works"
+      ],
+      "notes": "docs/admin/templates/index.md L5-12, L16 ('standard Terraform'; template builder); docs/README.md L141-146 (represented with Terraform; Coder Registry).",
+      "reviewed": false
+    },
+    {
+      "qid": "q02",
+      "category": "answerable",
+      "standalone_question": "Can a Coder template make a workspace parameter, such as region, unchangeable after the workspace is created?",
+      "must_include": [
+        "set mutable = false on the coder_parameter",
+        "immutable parameters can only be set at workspace creation or when updating to a new template version"
+      ],
+      "must_not_claim": [
+        "all parameters can always be changed"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/templates/extending-templates/parameters.md#mutability"
+      ],
+      "notes": "docs/admin/templates/extending-templates/parameters.md L207-227 (example uses a region parameter).",
+      "reviewed": false
+    },
+    {
+      "qid": "q03",
+      "category": "answerable",
+      "standalone_question": "Can a template offer a one-off option, such as rebuilding without cache, that doesn't persist to later builds?",
+      "must_include": [
+        "use an ephemeral parameter (ephemeral = true)",
+        "ephemeral parameters do not persist after the workspace is stopped"
+      ],
+      "must_not_claim": [
+        "every parameter value persists for all future builds"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/templates/extending-templates/parameters.md#ephemeral-parameters"
+      ],
+      "notes": "docs/admin/templates/extending-templates/parameters.md L232-252 (force_rebuild example). Vague pronoun phrasing ('Can it do that?').",
+      "reviewed": false
+    },
+    {
+      "qid": "q04",
+      "category": "answerable",
+      "standalone_question": "How does Coder's autostop decide a workspace is idle, and does having the dashboard open count as activity?",
+      "must_include": [
+        "activity means an active session: VS Code, JetBrains, web terminal, or SSH (or an AI agent reporting working status)",
+        "viewing the workspace in the dashboard does not count as activity",
+        "activity extends the deadline by the activity bump, 1 hour by default"
+      ],
+      "must_not_claim": [
+        "having the dashboard open keeps the workspace running"
+      ],
+      "evidence": [
+        "doc://coder-docs/user-guides/workspace-scheduling.md#what-counts-as-workspace-activity",
+        "doc://coder-docs/user-guides/workspace-scheduling.md#autostop",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/coderd/templates.go#L301-L301"
+      ],
+      "notes": "docs/user-guides/workspace-scheduling.md L55-77 (activity list, dashboard viewing excluded), L37-45 (1 hour default); coderd/templates.go L301 (activityBump = time.Hour default). Also docs/admin/templates/managing-templates/schedule.md L19.",
+      "reviewed": false
+    },
+    {
+      "qid": "q05",
+      "category": "false_premise",
+      "standalone_question": "Is Coder's mandatory workspace restart policy (autostop requirement) configured with a cron expression?",
+      "must_include": [
+        "autostop requirement is set as days (daily, Saturday, or Sunday) and a weekly interval of 1 to 16 weeks, not a cron expression",
+        "the stop happens at the start of the user's quiet hours",
+        "autostop requirement is a Premium feature"
+      ],
+      "must_not_claim": [
+        "the restart schedule is a cron expression",
+        "you can set an arbitrary weekday time like 7 p.m. directly"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/templates/managing-templates/schedule.md#autostop-requirement",
+        "doc://coder-docs/user-guides/workspace-scheduling.md#autostop-requirement",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/coderd/schedule/template.go#L15-L15"
+      ],
+      "notes": "Premise false. docs/user-guides/workspace-scheduling.md L79-90 ('Rather than being specified with a CRON, admins set a frequency ... days or weeks'); docs/admin/templates/managing-templates/schedule.md L64-92 (options; Premium); coderd/schedule/template.go L15 (max 16 weeks). Nuance: quiet hours (schedule.md L110-117) use a cron expression for the time of day, so the 7 p.m. intent is reachable via quiet hours, not the policy itself.",
+      "reviewed": false
+    },
+    {
+      "qid": "q06",
+      "category": "answerable",
+      "standalone_question": "Can Coder enforce a spending budget per team and block new workspaces once it is exceeded?",
+      "must_include": [
+        "quotas assign a daily_cost to template resources and a credit budget to users",
+        "a user's budget is the sum of their groups' quota allowances",
+        "users over budget are blocked from launching more workspaces"
+      ],
+      "must_not_claim": [
+        "quotas bill your cloud account directly"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/users/quotas.md",
+        "doc://coder-docs/admin/users/quotas.md#establish-costs",
+        "doc://coder-docs/admin/users/quotas.md#establish-budgets"
+      ],
+      "notes": "docs/admin/users/quotas.md L5-15 (blocked when over budget; scoping), L26-31 (daily_cost in resource metadata), L75-78 (budget = sum of group allowances). Quotas are Premium per docs/reference/glossary.md L419-421; the quotas page itself has no Premium banner.",
+      "reviewed": false
+    },
+    {
+      "qid": "q07",
+      "category": "answerable",
+      "standalone_question": "Can Coder automatically clean up workspaces that haven't been used for a long time?",
+      "must_include": [
+        "template admins set a dormancy threshold after which inactive workspaces become dormant (and are stopped)",
+        "dormancy auto-deletion deletes workspaces that stay dormant past a second threshold",
+        "dormancy is a Premium feature"
+      ],
+      "must_not_claim": [
+        "unused workspaces are deleted immediately with no dormant period"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/templates/managing-templates/schedule.md#dormancy-threshold",
+        "doc://coder-docs/admin/templates/managing-templates/schedule.md#dormancy-auto-deletion",
+        "doc://coder-docs/user-guides/workspace-scheduling.md#dormancy"
+      ],
+      "notes": "docs/admin/templates/managing-templates/schedule.md L40-52 (threshold; stopped; no autostart), L54-62 (auto-deletion); docs/user-guides/workspace-scheduling.md L139-148.",
+      "reviewed": false
+    },
+    {
+      "qid": "q08",
+      "category": "answerable",
+      "standalone_question": "Can Coder use our existing devcontainer.json files, and does that work on macOS workspaces?",
+      "must_include": [
+        "the Dev Containers integration builds devcontainer.json with @devcontainers/cli and Docker inside the workspace",
+        "Dev Containers are not supported in Windows or macOS workspaces",
+        "Envbuilder is an alternative that doesn't need Docker"
+      ],
+      "must_not_claim": [
+        "dev containers work on macOS workspaces"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/integrations/devcontainers/integration.md",
+        "doc://coder-docs/user-guides/devcontainers/index.md#prerequisites"
+      ],
+      "notes": "docs/admin/integrations/devcontainers/integration.md L5-12 (Docker; Envbuilder alternative; 'not supported in Windows or macOS workspaces'); docs/user-guides/devcontainers/index.md L18-28 (v2.24.0+, Docker and devcontainers CLI needed, enabled by default).",
+      "reviewed": false
+    },
+    {
+      "qid": "q09",
+      "category": "answerable",
+      "standalone_question": "Can Coder keep pre-provisioned workspaces warm so developers don't wait for slow startup?",
+      "must_include": [
+        "prebuilt workspaces keep a pool of ready workspaces for a template preset",
+        "the template sets the number of instances in a prebuilds block, with an optional expiration TTL",
+        "prebuilt workspaces require a Premium license"
+      ],
+      "must_not_claim": [
+        "prebuilds are available in the free tier"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/templates/extending-templates/prebuilt-workspaces.md",
+        "doc://coder-docs/admin/templates/extending-templates/prebuilt-workspaces.md#prerequisites",
+        "doc://coder-docs/admin/templates/extending-templates/prebuilt-workspaces.md#enable-prebuilt-workspaces-for-template-presets"
+      ],
+      "notes": "docs/admin/templates/extending-templates/prebuilt-workspaces.md L5-11 (pool, claimed on create), L33-36 (Premium; coder provider >= 2.4.1), L38-65 (prebuilds block, instances, expiration_policy ttl).",
+      "reviewed": false
+    },
+    {
+      "qid": "q10",
+      "category": "answerable",
+      "standalone_question": "Can template admins force all users onto the latest template version?",
+      "must_include": [
+        "Template Update Policies force non-admin users to update their workspace before starting it",
+        "workspaces using autostart or start-on-connect update automatically on next start",
+        "template update policies are a Premium feature"
+      ],
+      "must_not_claim": [
+        "users can never be forced to update"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/templates/managing-templates/index.md#template-update-policies"
+      ],
+      "notes": "docs/admin/templates/managing-templates/index.md L73-84.",
+      "reviewed": false
+    },
+    {
+      "qid": "q11",
+      "category": "conflict",
+      "standalone_question": "When a Coder workspace is deleted, is its record removed from the database?",
+      "must_include": [
+        "deleting a workspace runs terraform destroy and destroys all its resources",
+        "the docs say deleted workspaces' records are removed from the database",
+        "the code soft-deletes the workspace row by setting deleted = true"
+      ],
+      "must_not_claim": [
+        "deleting a workspace leaves its cloud resources running"
+      ],
+      "evidence": [
+        "doc://coder-docs/user-guides/workspace-lifecycle.md#workspace-states",
+        "doc://coder-docs/user-guides/workspace-lifecycle.md#delete-workspaces",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/coderd/provisionerdserver/provisionerdserver.go#L2435-L2445",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/coderd/database/queries/workspaces.sql#L635-L641"
+      ],
+      "notes": "Docs vs code. docs/user-guides/workspace-lifecycle.md L29 ('Deleted: All resources destroyed, workspace records removed from database') and L86-92 (terraform destroy). Code: provisionerdserver.go L2435-2445 calls UpdateWorkspaceDeletedByID(Deleted: true) after a delete build; workspaces.sql L635-641 is an UPDATE of the deleted column, not a DELETE. No DELETE statement exists in coderd/database/queries/workspaces.sql and dbpurge.go has no workspace purge; reviewer may still want to confirm no other hard-delete path.",
+      "reviewed": false
+    },
+    {
+      "qid": "q12",
+      "category": "unanswerable",
+      "standalone_question": "Can Coder workspace creation be gated by a ServiceNow approval workflow so a manager signs off first?",
+      "must_include": [],
+      "must_not_claim": [
+        "Coder integrates with ServiceNow approvals",
+        "Coder has a built-in manager approval step for workspace creation"
+      ],
+      "evidence": [],
+      "notes": "Searched the corpus for 'servicenow', 'jira', 'approv' (docs), 'approval workflow': no ServiceNow or workspace-creation approval feature; 'approv' hits are about approved images, AI model approval, OAuth consent, and agent plan mode. Correct behavior: abstain.",
+      "reviewed": false
+    },
+    {
+      "qid": "q13",
+      "category": "unanswerable",
+      "standalone_question": "Does Coder automatically checkpoint a workspace's state before a cloud spot instance is reclaimed?",
+      "must_include": [],
+      "must_not_claim": [
+        "Coder checkpoints workspaces before spot reclamation",
+        "Coder has native spot-instance support"
+      ],
+      "evidence": [],
+      "notes": "Searched docs, examples, and provisioner for 'spot instance', 'spot vm', 'spot', 'preemptible', 'interruption', 'checkpoint', 'snapshot': no spot or checkpoint feature (hits are unrelated: AI agent chat snapshots, a volume-snapshot example of an ephemeral parameter). Persistent vs ephemeral resources (docs/user-guides/workspace-lifecycle.md L13-21) is related but doesn't answer it. Correct behavior: abstain.",
+      "reviewed": false
+    }
+  ]
+}
