@@ -96,5 +96,25 @@ Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed 
 - Measured: full index build 24 min 25 s wall (1,440 s embedding + inserts, 26 s ingestion), DB 128 MB (chunks 40 MB, FTS 43 MB, vectors 45 MB), unchanged re-index 29 s (4 s store sync). search() over 35 varied questions, warm: p50 47 ms, p95 63 ms on the `/mnt/c` path, p50 24 ms, p95 33 ms on ext4. Budget 0.8 s. The first search in a process takes 1.1 s (imports and model load), so the backend should load it at startup.
 - `wingline index` writes the store directly; the JSONL output from D16 is gone (nothing reads it now).
 
+## D18. S4 LLM latency: Haiku 5.5 for both roles; answers stream as tagged lines. Proposed
+- Spike (SPEC §12.4, #12): `eval/spikes/s4_llm_latency.py`, run 2026-10-10 from WSL2 on Michael's PC against the Anthropic API, sequential calls, configs interleaved per round. Answer prompt: SPEC §6 rules plus the 8 chunks `search()` returns for one of 4 rotated S1 questions (s1-01, -05, -10, -17), about 3,350 input tokens (2,400 on Opus's tokenizer), `max_tokens` 600, output a headline, evidence rating, up to 3 bullets, up to 3 cites. "off" = thinking disabled (Haiku `disabled`, Sonnet `between_tools`); "low" = adaptive thinking at effort low. Seconds:
+
+  | Config | n | TTFT p50 | TTFT p95 | Headline line done p50 / p95 | Total p50 | Total p95 | Output tokens p50 (max) |
+  |---|---|---|---|---|---|---|---|
+  | Haiku 5.5, off | 24 | 0.61 | 0.68 | 0.83 / 0.96 | 1.82 | 2.11 | 298 (381) |
+  | Haiku 5.5, low | 24 | 0.62 | 2.12 | 0.79 / 2.36 | 1.70 | 2.99 | 306 (600, 2 runs hit the cap while thinking) |
+  | Sonnet 5.5, off | 24 | 0.88 | 1.42 | 1.18 / 1.80 | 3.04 | 3.48 | 363 (414) |
+  | Sonnet 5.5, low | 24 | 0.95 | 1.19 | 1.30 / 1.81 | 3.01 | 3.88 | 338 (415) |
+  | Opus 5.5, low (reference) | 10 | 1.42 | 5.23 | 1.88 / 5.53 | 4.12 | 8.27 | 336 (382) |
+  | Detection, Haiku 5.5, off | 24 | 0.57 | 0.69 | n/a | 0.91 | 1.03 | 35 (36) |
+  | Detection, Haiku 5.5, low | 24 | 0.40 | 0.45 | n/a | 0.64 | 0.71 | 35 (36) |
+
+  Detection call: a 6-utterance transcript window, about 250 input tokens, reply `KIND:` + `QUESTION:` (35 output tokens, not the ~100 first assumed; the two-line reply is all stage 2 needs). Every answer run started with HEADLINE and carried EVIDENCE and 1-3 CITE lines.
+- Budgets (SPEC §7): LLM first token 1.2 s, generation 1.5 s (2.7 s to complete), detection 0.4 s.
+- **Answer default: `claude-haiku-5-5`, thinking off.** The only tier inside both LLM budgets at p95 (TTFT 0.68, total 2.11). Sonnet 5.5 misses both at p95 (TTFT 1.42, total 3.48); Opus is out. This reverses D7's "Sonnet tier for answers" default on latency alone. Answer quality isn't measured yet: if the M2 eval shows Haiku below the 85% accuracy gate and Sonnet above it, switch with `WINGLINE_LLM_ANSWER_MODEL=claude-sonnet-5-5`. Measured retrieval (p95 63 ms, D17) leaves about 0.7 s of its 0.8 s budget unused, which roughly covers Sonnet's overshoot end to end.
+- **Detection default: `claude-haiku-5-5`, adaptive thinking at effort low**, which measured faster than thinking disabled on this prompt (p50 0.64 vs 0.91). It still misses the 0.4 s budget (p50 0.64, p95 0.71); a round trip to the API from here is most of that. The end-to-end budget still holds with measured numbers: first visible text p50 = 0.6 STT + 0.64 detect + 0.05 retrieval + 0.83 headline = 2.1 s (target 3.0); answer complete p95 = 0.6 + 0.71 + 0.06 + 2.11 = 3.5 s (target 5.0). If detection becomes the bottleneck: start retrieval on the stage-1 gate in parallel with stage 2, as SPEC §7 suggests.
+- **Structured output while streaming: tagged lines, not JSON** (`providers/llm_format.py`). The model writes `HEADLINE:`, `EVIDENCE:`, `BULLET:` (0-3), `CITE: <chunk_id> | <quote>` (1-3), optional `FOLLOWUP:`, one per line, headline first; `fields()` yields each field the moment its line ends, so the console can show the headline after about 0.8 s. Why not the API's structured outputs: they're Anthropic-only (the OpenAI-compatible adapter must work with small local models), and streaming partial JSON needs an incremental parser to get the headline early. Quotes stay verbatim with no JSON escaping, which is what the verifier compares. A malformed line is dropped, and a missing citation already forces abstention. The `LLM` protocol stays `stream(system, prompt, max_tokens) -> text`.
+- Thinking on answers is off where the model allows: Haiku at effort low sometimes thinks first, which tripled TTFT p95 (2.12 vs 0.68) and twice hit the token cap.
+
 ## Unchanged from SPEC
 Tauri v2 (Rust capture + React/TS UI), Python 3.12 + FastAPI, tree-sitter chunking with sliding-window fallback, the hybrid retrieval design, the answer policy and verifier (SPEC §6), the latency budget, the data contracts' fields, the spikes in §12, and the STT choice between Deepgram and AssemblyAI made at spike S2.

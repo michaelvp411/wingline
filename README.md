@@ -33,7 +33,7 @@ Rust on Windows needs the MSVC toolchain (the "Desktop development with C++" bui
 
 `npm run backend` starts only the backend; `npm run desktop` starts only the app. The window shows `backend: ok` once the backend answers on port 8765.
 
-Configuration comes from environment variables; see [.env.example](.env.example). Never commit keys.
+Configuration comes from a `.env` file at the repo root: copy [.env.example](.env.example) to `.env` and fill it in. Put API keys there (for example `ANTHROPIC_API_KEY`), not in global or user environment variables, so they stay scoped to this project. `.env` is gitignored; never commit it. The backend, the CLI and the eval spikes load it at startup, and a variable already set in your shell wins over the file.
 
 WSL note: the backend and `npm test` run fine inside WSL, but the desktop app (Tauri) must be built and run from native Windows or macOS, not WSL.
 
