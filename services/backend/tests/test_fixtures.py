@@ -57,6 +57,8 @@ def test_shape(path):
     q_idx = {lab["event_index"] for lab in labels}
     for i in f["labels"]["non_question_events"]:
         assert 0 <= i < len(ev) and i not in q_idx, i
+        # Labels cover only final "them" lines: the detector ignores "me" lines and partials.
+        assert ev[i]["speaker"] == "them" and ev[i].get("is_final", True), i
 
     for q in f["questions"]:
         assert q["category"] in CATEGORIES, q["qid"]
@@ -67,6 +69,7 @@ def test_shape(path):
             has_ev = bool(q["evidence"])
             assert has_ev == (q["category"] != "unanswerable"), q["qid"]
             assert bool(q["must_include"]) == has_ev, q["qid"]
+            assert len(q["must_include"]) <= 3, q["qid"]  # atomic facts (TEST_PLAN §3)
             assert q["notes"].strip(), q["qid"]
     for uri in evidence(f):
         assert REPO_URI.match(uri) or DOC_URI.match(uri), uri

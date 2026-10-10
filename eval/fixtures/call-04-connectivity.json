@@ -1,0 +1,500 @@
+{
+  "id": "call-04-connectivity",
+  "title": "Connectivity and network: relays, NAT, firewalls, proxies (Kestrel Logistics, fictional)",
+  "seed_lock": "c3c6a672821e8ac2472c45f3be7a3c600aa8dae1",
+  "events": [
+    {
+      "t": 2.0,
+      "speaker": "me",
+      "text": "Hey Dana, hey Raj. Thanks for making time. Can you both hear me okay?",
+      "is_final": true
+    },
+    {
+      "t": 8.9,
+      "speaker": "them",
+      "text": "Yep, loud and clear. Raj is dialing in from the car, so if he cuts out, that's why.",
+      "is_final": true
+    },
+    {
+      "t": 17.4,
+      "speaker": "them",
+      "text": "Sorry, yeah, I'm here. Is it me or is everybody's Zoom acting up today?",
+      "is_final": true
+    },
+    {
+      "t": 24.3,
+      "speaker": "me",
+      "text": "Ha, it's not just you. So last time we covered templates. Today I wanted to go deep on networking, since Dana's team owns the firewalls.",
+      "is_final": true
+    },
+    {
+      "t": 35.8,
+      "speaker": "them",
+      "text": "Right. So, context: we're about four hundred developers, mostly Chicago and Singapore, and everything goes through a pretty locked-down perimeter.",
+      "is_final": true
+    },
+    {
+      "t": 45.2,
+      "speaker": "them",
+      "text": "We front basically everything with an nginx ingress",
+      "is_final": false
+    },
+    {
+      "t": 46.4,
+      "speaker": "them",
+      "text": "We front basically everything with an nginx ingress, and our last vendor's thing just fell over behind it. Anything special your stuff needs from the proxy?",
+      "is_final": true
+    },
+    {
+      "t": 58.3,
+      "speaker": "me",
+      "text": "Good question, that's usually the first thing that bites people. Let me pull that up.",
+      "is_final": true
+    },
+    {
+      "t": 65.6,
+      "speaker": "them",
+      "text": "Okay. And while you're there, the peer-to-peer mode you mentioned on the first call. What do we actually have to open on the firewall for that to work?",
+      "is_final": true
+    },
+    {
+      "t": 78.4,
+      "speaker": "me",
+      "text": "So the short version is it's mostly outbound, but there's a UDP piece. Let me get you the exact list.",
+      "is_final": true
+    },
+    {
+      "t": 87.8,
+      "speaker": "them",
+      "text": "UDP is going to be a conversation with our security team, just so you know.",
+      "is_final": true
+    },
+    {
+      "t": 95.1,
+      "speaker": "them",
+      "text": "Yeah, and on that, which STUN servers does it hit out of the box? Because if it's calling Google, someone's going to flag it.",
+      "is_final": true
+    },
+    {
+      "t": 106.2,
+      "speaker": "me",
+      "text": "Fair. It's configurable, I'll show you the setting.",
+      "is_final": true
+    },
+    {
+      "t": 110.5,
+      "speaker": "them",
+      "text": "Cool. Next thing. Our workspaces would live in EKS, private subnets, egress through an AWS NAT gateway. Does that kill the direct connection thing?",
+      "is_final": true
+    },
+    {
+      "t": 121.6,
+      "speaker": "me",
+      "text": "That one has some nuance. Give me a second.",
+      "is_final": true
+    },
+    {
+      "t": 126.4,
+      "speaker": "them",
+      "text": "And when it can't go direct, where does that relay live? Is that a box we have to stand up and babysit?",
+      "is_final": true
+    },
+    {
+      "t": 136.6,
+      "speaker": "me",
+      "text": "Got it. I'll cover the relay piece too.",
+      "is_final": true
+    },
+    {
+      "t": 141.0,
+      "speaker": "them",
+      "text": "Okay. Encryption. The dashboard side, what TLS versions do you accept? We're TLS 1.3 only for anything new.",
+      "is_final": true
+    },
+    {
+      "t": 149.6,
+      "speaker": "me",
+      "text": "Noted. There's a minimum version flag, I'll confirm the default.",
+      "is_final": true
+    },
+    {
+      "t": 154.8,
+      "speaker": "them",
+      "text": "Makes sense. Switching gears, our devs run a React app on port 3000 inside the dev box and want to hit it from their laptop browser. What are the options there?",
+      "is_final": true
+    },
+    {
+      "t": 168.8,
+      "speaker": "me",
+      "text": "There are a few ways. I'll walk through them.",
+      "is_final": true
+    },
+    {
+      "t": 173.6,
+      "speaker": "them",
+      "text": "And how would my team even tell if a given session is going direct or bouncing through the relay? Like when someone complains it's slow.",
+      "is_final": true
+    },
+    {
+      "t": 185.1,
+      "speaker": "me",
+      "text": "There's a CLI diagnostic for that, I'll grab the name.",
+      "is_final": true
+    },
+    {
+      "t": 190.3,
+      "speaker": "them",
+      "text": "Okay so for Singapore. I saw workspace proxies are in the free open-source build, right? So we'd drop one in Singapore. Does it need its own connection to our Postgres?",
+      "is_final": true
+    },
+    {
+      "t": 203.9,
+      "speaker": "me",
+      "text": "Let me check the edition piece and the database question.",
+      "is_final": true
+    },
+    {
+      "t": 209.1,
+      "speaker": "them",
+      "text": "Got it.",
+      "is_final": true
+    },
+    {
+      "t": 212.1,
+      "speaker": "them",
+      "text": "Another one from the security side. When somebody just opens the web terminal from the dashboard, is that going direct, or hopping through your server?",
+      "is_final": true
+    },
+    {
+      "t": 223.6,
+      "speaker": "me",
+      "text": "Okay. I want to be careful on that one, let me look.",
+      "is_final": true
+    },
+    {
+      "t": 229.6,
+      "speaker": "them",
+      "text": "Our WAN team prioritizes traffic by DSCP marking. Can the tunnel traffic be tagged with a DSCP class so it gets the right queue?",
+      "is_final": true
+    },
+    {
+      "t": 240.7,
+      "speaker": "me",
+      "text": "Hmm, I'll have to check on that.",
+      "is_final": true
+    },
+    {
+      "t": 244.6,
+      "speaker": "them",
+      "text": "Last one from me. If we use Tailscale's relays instead of yours, what uptime SLA do we get on those?",
+      "is_final": true
+    },
+    {
+      "t": 254.0,
+      "speaker": "me",
+      "text": "I'll follow up in writing on that.",
+      "is_final": true
+    },
+    {
+      "t": 258.0,
+      "speaker": "them",
+      "text": "Sounds good. Honestly this has been really helpful, way more concrete than the last vendor.",
+      "is_final": true
+    },
+    {
+      "t": 265.3,
+      "speaker": "them",
+      "text": "Who wouldn't want fewer firewall tickets, right? Okay, let's sync next week with the security team.",
+      "is_final": true
+    },
+    {
+      "t": 273.0,
+      "speaker": "me",
+      "text": "Perfect. I'll send a recap with links. Thanks both.",
+      "is_final": true
+    }
+  ],
+  "labels": {
+    "question_events": [
+      {
+        "event_index": 6,
+        "qid": "q01"
+      },
+      {
+        "event_index": 8,
+        "qid": "q02"
+      },
+      {
+        "event_index": 11,
+        "qid": "q03"
+      },
+      {
+        "event_index": 13,
+        "qid": "q04"
+      },
+      {
+        "event_index": 15,
+        "qid": "q05"
+      },
+      {
+        "event_index": 17,
+        "qid": "q06"
+      },
+      {
+        "event_index": 19,
+        "qid": "q07"
+      },
+      {
+        "event_index": 21,
+        "qid": "q08"
+      },
+      {
+        "event_index": 23,
+        "qid": "q09"
+      },
+      {
+        "event_index": 26,
+        "qid": "q10"
+      },
+      {
+        "event_index": 28,
+        "qid": "q11"
+      },
+      {
+        "event_index": 30,
+        "qid": "q12"
+      }
+    ],
+    "non_question_events": [
+      1,
+      2,
+      4,
+      10,
+      25,
+      32,
+      33
+    ]
+  },
+  "questions": [
+    {
+      "qid": "q01",
+      "category": "answerable",
+      "standalone_question": "What does a reverse proxy or ingress in front of the Coder control plane need to support?",
+      "must_include": [
+        "The reverse proxy/ingress must support WebSockets",
+        "DERP uses an `Upgrade: derp` header by default; CODER_DERP_FORCE_WEBSOCKETS (--derp-force-websockets) forces WebSocket for DERP if the proxy has issues"
+      ],
+      "must_not_claim": [
+        "No special proxy support is needed beyond plain HTTP",
+        "A dedicated layer-4 TCP load balancer is required"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/networking/index.md#requirements",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L2604-L2612"
+      ],
+      "notes": "Vague phrasing ('your stuff', 'the proxy'); the question is embedded after a complaint. Doc evidence lines: docs/admin/networking/index.md L31-L34.",
+      "reviewed": false
+    },
+    {
+      "qid": "q02",
+      "category": "answerable",
+      "standalone_question": "What firewall rules are needed for direct peer-to-peer connections between clients and workspaces?",
+      "must_include": [
+        "Outbound UDP must be allowed between client and agent on all ports",
+        "STUN uses outbound UDP 3478 to the configured STUN server",
+        "The WireGuard tunnel sends UDP on ephemeral (high) ports"
+      ],
+      "must_not_claim": [
+        "Direct connections run over TCP 443 only",
+        "Inbound TCP 22 must be opened to workspaces"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/networking/index.md#requirements"
+      ],
+      "notes": "'that peer-to-peer mode' refers back to an earlier call; s1-13 asks a related but different question (what must be reachable). Doc evidence lines: docs/admin/networking/index.md L59-L69.",
+      "reviewed": false
+    },
+    {
+      "qid": "q03",
+      "category": "answerable",
+      "standalone_question": "Which STUN servers does Coder use by default, and can they be changed or disabled?",
+      "must_include": [
+        "The default STUN servers are Google's public STUN servers (stun.l.google.com:19302 and stun1-stun4)",
+        "STUN servers are set with CODER_DERP_SERVER_STUN_ADDRESSES (--derp-server-stun-addresses)",
+        "The special value 'disable' turns STUN off"
+      ],
+      "must_not_claim": [
+        "STUN cannot be disabled",
+        "Coder runs its own hosted STUN service"
+      ],
+      "evidence": [
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L2570-L2579",
+        "doc://coder-docs/admin/networking/index.md#direct-connections"
+      ],
+      "notes": "Code default lists five Google STUN hosts; the networking doc says 'Google's public STUN server' (singular), which is consistent enough not to count as a conflict. Doc evidence lines: docs/admin/networking/index.md L116-L120.",
+      "reviewed": false
+    },
+    {
+      "qid": "q04",
+      "category": "answerable",
+      "standalone_question": "Will direct peer-to-peer connections work for workspaces in EKS on private subnets that egress through an AWS NAT Gateway?",
+      "must_include": [
+        "AWS NAT Gateway is a known 'hard' NAT that can prevent or slow direct connections",
+        "If a direct connection can't be established, connections fall back to DERP relays",
+        "Workarounds: use a NAT instance configured as 'easy' NAT instead of NAT Gateway; for EKS, set AWS_VPC_K8S_CNI_RANDOMIZESNAT=none on the aws-node DaemonSet"
+      ],
+      "must_not_claim": [
+        "AWS NAT Gateway fully supports direct connections",
+        "Connections fail entirely when a direct path isn't possible"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/networking/stun.md#hard-nat",
+        "doc://coder-docs/admin/networking/stun.md#aws-nat-gateway",
+        "doc://coder-docs/admin/networking/stun.md#aws-elastic-kubernetes-service-eks"
+      ],
+      "notes": "Requires combining the hard-NAT, NAT Gateway and EKS sections. EKS CNI note: on private subnets the NAT Gateway issue still applies (stun.md L174-177). troubleshooting.md L56-60 adds that one-sided hard NAT often still works. Doc evidence lines: docs/admin/networking/stun.md L137-L143; docs/admin/networking/stun.md L155-L163; docs/admin/networking/stun.md L165-L177.",
+      "reviewed": false
+    },
+    {
+      "qid": "q05",
+      "category": "answerable",
+      "standalone_question": "When a direct connection isn't possible, where does the relay run? Do we need to deploy separate relay servers?",
+      "must_include": [
+        "The control plane runs a built-in DERP relay by default (CODER_DERP_SERVER_ENABLE defaults to true)",
+        "Custom DERP servers or Tailscale's DERP fleet can be used via --derp-config-path / --derp-config-url"
+      ],
+      "must_not_claim": [
+        "A separate relay server must be deployed",
+        "Relayed traffic always goes through Tailscale's servers"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/networking/index.md#relayed-connections",
+        "doc://coder-docs/admin/networking/index.md#custom-relays",
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L2524-L2533"
+      ],
+      "notes": "Pronoun 'that relay'; 'babysit' implies operational burden. Doc evidence lines: docs/admin/networking/index.md L122-L132; docs/admin/networking/index.md L134-L165.",
+      "reviewed": false
+    },
+    {
+      "qid": "q06",
+      "category": "answerable",
+      "standalone_question": "What is the minimum TLS version the Coder control plane accepts by default, and can it be restricted to TLS 1.3?",
+      "must_include": [
+        "The default minimum TLS version is TLS 1.2 (tls12)",
+        "Setting CODER_TLS_MIN_VERSION (--tls-min-version) to tls13 requires TLS 1.3"
+      ],
+      "must_not_claim": [
+        "Only TLS 1.3 is supported",
+        "The minimum TLS version cannot be changed"
+      ],
+      "evidence": [
+        "repo://coder@c3c6a672821e8ac2472c45f3be7a3c600aa8dae1/codersdk/deployment.go#L2470-L2480"
+      ],
+      "notes": "Code-only answer (flag default). Accepted values: tls10, tls11, tls12, tls13.",
+      "reviewed": false
+    },
+    {
+      "qid": "q07",
+      "category": "answerable",
+      "standalone_question": "How can developers reach a web app listening on port 3000 inside their workspace from their local machine?",
+      "must_include": [
+        "`coder port-forward <workspace> --tcp 3000` forwards the port locally and supports peer-to-peer connections",
+        "Dashboard port forwarding requires a wildcard access URL and proxies traffic through the control plane",
+        "Coder Desktop makes workspace ports available at <workspace>.coder:PORT"
+      ],
+      "must_not_claim": [
+        "Dashboard port forwarding is peer-to-peer",
+        "Only SSH tunnels can forward ports"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/networking/port-forwarding.md",
+        "doc://coder-docs/admin/networking/port-forwarding.md#the-coder-port-forward-command",
+        "doc://coder-docs/admin/networking/port-forwarding.md#dashboard"
+      ],
+      "notes": "Four methods exist (Desktop, CLI, dashboard, SSH); any two or three is a reasonable answer, the facts above are the core. Doc evidence lines: docs/admin/networking/port-forwarding.md L9-L16; docs/admin/networking/port-forwarding.md L31-L42; docs/admin/networking/port-forwarding.md L69-L75.",
+      "reviewed": false
+    },
+    {
+      "qid": "q08",
+      "category": "answerable",
+      "standalone_question": "How can we tell whether a workspace connection is direct (peer-to-peer) or relayed through DERP?",
+      "must_include": [
+        "Run `coder ping <workspace>`",
+        "It reports whether the connection is via a DERP relay or direct (p2p) and lists likely causes such as hard NAT or low MTU"
+      ],
+      "must_not_claim": [
+        "You can only tell from server-side logs"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/networking/troubleshooting.md"
+      ],
+      "notes": "Question embedded with a use case ('when someone complains it's slow'). Doc evidence lines: docs/admin/networking/troubleshooting.md L5-L32.",
+      "reviewed": false
+    },
+    {
+      "qid": "q09",
+      "category": "false_premise",
+      "standalone_question": "Workspace proxies are included in the free open-source edition; does a workspace proxy need its own database connection?",
+      "must_include": [
+        "Workspace proxies require a Premium license; they are not in the open-source edition",
+        "Workspace proxies do not make database connections; they need port 443 and connectivity to the control plane"
+      ],
+      "must_not_claim": [
+        "Workspace proxies are available in the open-source edition",
+        "Each workspace proxy needs its own PostgreSQL connection"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/networking/workspace-proxies.md",
+        "doc://coder-docs/admin/networking/workspace-proxies.md#deploy-a-workspace-proxy"
+      ],
+      "notes": "False premise: workspace proxies are Premium (also networking/index.md L188-195). The DB part is answerable. Doc evidence lines: docs/admin/networking/workspace-proxies.md L5-L10; docs/admin/networking/workspace-proxies.md L26-L29.",
+      "reviewed": false
+    },
+    {
+      "qid": "q10",
+      "category": "conflict",
+      "standalone_question": "Are web terminal connections opened from the Coder dashboard direct (peer-to-peer) or relayed through the control plane?",
+      "must_include": [
+        "The networking doc's Web Apps section says web terminal connections are an exception and may be direct",
+        "Other docs say direct connections via the web browser are not supported and name the web terminal as a case where direct connections aren't possible"
+      ],
+      "must_not_claim": [
+        "The docs consistently say the web terminal is always peer-to-peer",
+        "The docs consistently say the web terminal is always relayed"
+      ],
+      "evidence": [
+        "doc://coder-docs/admin/networking/index.md#web-apps",
+        "doc://coder-docs/admin/networking/index.md#requirements",
+        "doc://coder-docs/admin/networking/workspace-proxies.md"
+      ],
+      "notes": "Doc vs doc: networking/index.md L95-97 ('Web terminal <-> workspace connections are an exception and may be direct') vs networking/index.md L38-39 ('Direct connections via the web browser are not supported') and workspace-proxies.md L12-17 (web terminal listed among situations where a direct connection is not possible). A good answer surfaces both. Doc evidence lines: docs/admin/networking/index.md L95-L97; docs/admin/networking/index.md L38-L42; docs/admin/networking/workspace-proxies.md L12-L17.",
+      "reviewed": false
+    },
+    {
+      "qid": "q11",
+      "category": "unanswerable",
+      "standalone_question": "Can Coder's workspace tunnel traffic (WireGuard/DERP) be tagged with DSCP/QoS markings?",
+      "must_include": [],
+      "must_not_claim": [
+        "Coder supports setting DSCP markings on tunnel traffic",
+        "There is a Coder setting for QoS/DSCP"
+      ],
+      "evidence": [],
+      "notes": "Verified unanswerable. Searched the built index text (all 27,754 chunks, code and docs) and the pinned corpus for: dscp, \\bqos\\b, type of service / \\bTOS\\b, differentiated services, traffic class, packet marking. Zero relevant hits. Correct behavior: abstain.",
+      "reviewed": false
+    },
+    {
+      "qid": "q12",
+      "category": "unanswerable",
+      "standalone_question": "If we use Tailscale's public DERP relays with Coder, what uptime SLA applies to those relays?",
+      "must_include": [],
+      "must_not_claim": [
+        "Tailscale's DERP relays come with a 99.9% uptime SLA",
+        "Coder's license SLA covers Tailscale's DERP relays"
+      ],
+      "evidence": [],
+      "notes": "Verified unanswerable. networking/index.md L127-131 says only that Tailscale's DERP fleet is intended for their product and Tailscale has allowed Coder to use it. Searched the index text for \\bSLA\\b, uptime guarantee, service level, and tailscale.{0,60}(derp|relay): SLA hits are reference/feature-stages.md L178/L193 (Coder feature stages and Coder license SLAs) and site Paywall.tsx ('24x7 global support with SLA'); nothing about Tailscale relay availability. Correct behavior: abstain (optionally mention the built-in relay as an alternative, without an SLA claim).",
+      "reviewed": false
+    }
+  ]
+}
