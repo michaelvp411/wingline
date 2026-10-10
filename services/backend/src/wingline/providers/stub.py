@@ -34,7 +34,7 @@ class StubSTT:
 class StubLLM:
     """Streams a fixed reply in small pieces."""
 
-    def __init__(self, reply: str = "stub reply") -> None:
+    def __init__(self, reply: str = "stub reply", role: str = "answer") -> None:
         self._reply = reply
 
     async def stream(self, *, system: str, prompt: str, max_tokens: int) -> AsyncIterator[str]:
