@@ -1,0 +1,200 @@
+{
+  "seed_lock": "c3c6a672821e8ac2472c45f3be7a3c600aa8dae1",
+  "notes": "S1 retrieval spike (SPEC 12.1). Evidence paths are relative to the corpus repo root. Any one evidence range counts as a hit. Not reviewed by Michael yet.",
+  "questions": [
+    {
+      "qid": "s1-01",
+      "scenario": "identity",
+      "question": "Can we plug it into Okta or whatever OIDC provider we use for single sign-on?",
+      "evidence": [
+        {"path": "docs/admin/users/oidc-auth/index.md", "start_line": 5, "end_line": 6, "why": "Any OpenID Connect provider (Okta, Active Directory, etc.) can be integrated"},
+        {"path": "docs/admin/users/oidc-auth/index.md", "start_line": 14, "end_line": 23, "why": "Configured with CODER_OIDC_ISSUER_URL, CODER_OIDC_CLIENT_ID, CODER_OIDC_CLIENT_SECRET"}
+      ],
+      "notes": "docs; identifiers in the question (Okta, OIDC)"
+    },
+    {
+      "qid": "s1-02",
+      "scenario": "identity",
+      "question": "If we manage team membership in our identity provider, does that carry over automatically or do admins have to maintain groups by hand?",
+      "evidence": [
+        {"path": "docs/admin/users/idp-sync.md", "start_line": 36, "end_line": 47, "why": "Group sync from the OIDC groups claim; IdP controls groups and overwrites manual changes on login"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-03",
+      "scenario": "identity",
+      "question": "Beyond admin and regular user, can we define our own roles with custom permissions?",
+      "evidence": [
+        {"path": "docs/admin/users/groups-roles.md", "start_line": 77, "end_line": 85, "why": "Custom roles (Premium, v2.16.0+) at the organization level"},
+        {"path": "docs/admin/users/groups-roles.md", "start_line": 29, "end_line": 41, "why": "Built-in roles: Auditor, User Admin, Template Admin, Owner"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-04",
+      "scenario": "identity",
+      "question": "Is there a cap on how long a personal API token can live? What is CODER_MAX_TOKEN_LIFETIME set to out of the box?",
+      "evidence": [
+        {"path": "codersdk/deployment.go", "start_line": 3513, "end_line": 3523, "why": "Max Token Lifetime option; default is 100 years plus 25 leap days"},
+        {"path": "docs/reference/cli/server/index.md", "start_line": 961, "end_line": 970, "why": "Generated CLI reference: default 876600h0m0s"}
+      ],
+      "notes": "code (flag default), mirrored in the generated CLI reference; exact env var in the question"
+    },
+    {
+      "qid": "s1-05",
+      "scenario": "deployment",
+      "question": "We're fully air-gapped with no internet access at all. Can this run in that environment?",
+      "evidence": [
+        {"path": "docs/install/prepare/airgap.md", "start_line": 5, "end_line": 7, "why": "All features supported air-gapped / offline"},
+        {"path": "docs/install/prepare/airgap.md", "start_line": 9, "end_line": 19, "why": "Public vs air-gapped comparison: Terraform, registry, STUN, Postgres, telemetry, license"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-06",
+      "scenario": "deployment",
+      "question": "What happens if the server goes down? Can we run more than one instance for failover?",
+      "evidence": [
+        {"path": "docs/admin/networking/high-availability.md", "start_line": 5, "end_line": 7, "why": "HA mode: horizontal scaling and automatic failover with a single Postgres endpoint"},
+        {"path": "docs/admin/networking/high-availability.md", "start_line": 30, "end_line": 33, "why": "HA mode is entered when multiple instances connect to the same Postgres"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-07",
+      "scenario": "deployment",
+      "question": "If an upgrade goes wrong, can we roll back to the previous version?",
+      "evidence": [
+        {"path": "docs/install/operate/upgrade.md", "start_line": 7, "end_line": 9, "why": "Coder does not support rollbacks; take a database snapshot first"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-08",
+      "scenario": "deployment",
+      "question": "When we deploy it on Kubernetes with the Helm chart, does the server container run as root?",
+      "evidence": [
+        {"path": "helm/coder/values.yaml", "start_line": 151, "end_line": 172, "why": "securityContext defaults: runAsNonRoot true, runAsUser 1000, allowPrivilegeEscalation false"}
+      ],
+      "notes": "config only (Helm values)"
+    },
+    {
+      "qid": "s1-09",
+      "scenario": "templates",
+      "question": "How are the developer environments defined? Is it some proprietary config or a standard infrastructure-as-code tool?",
+      "evidence": [
+        {"path": "docs/admin/templates/index.md", "start_line": 5, "end_line": 7, "why": "Templates are written in Terraform"},
+        {"path": "docs/admin/templates/index.md", "start_line": 16, "end_line": 16, "why": "Templates are standard Terraform with Coder-specific concepts"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-10",
+      "scenario": "templates",
+      "question": "If someone leaves their environment running over the weekend, does it shut itself down?",
+      "evidence": [
+        {"path": "docs/user-guides/workspace-scheduling.md", "start_line": 37, "end_line": 42, "why": "Autostop after N hours, waits for inactivity (activity bump, 1 hour default)"},
+        {"path": "docs/user-guides/workspace-scheduling.md", "start_line": 49, "end_line": 53, "why": "Workspaces shut down automatically after a period of inactivity"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-11",
+      "scenario": "templates",
+      "question": "Can we limit how much each developer spins up, like a budget per user?",
+      "evidence": [
+        {"path": "docs/admin/users/quotas.md", "start_line": 5, "end_line": 12, "why": "Quotas: template costs and per-user budgets block launches past the budget"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-12",
+      "scenario": "templates",
+      "question": "How many workspace builds can the server run at once by default? What does CODER_PROVISIONER_DAEMONS default to?",
+      "evidence": [
+        {"path": "codersdk/deployment.go", "start_line": 3270, "end_line": 3277, "why": "Provisioner Daemons option, default 3; raise it if builds sit queued"},
+        {"path": "docs/reference/cli/server/index.md", "start_line": 796, "end_line": 805, "why": "Generated CLI reference: default 3"}
+      ],
+      "notes": "code (flag default), mirrored in the generated CLI reference; exact env var in the question"
+    },
+    {
+      "qid": "s1-13",
+      "scenario": "connectivity",
+      "question": "What has to be reachable on the network for developers and workspaces to connect? Do we need to open inbound ports to the workspaces?",
+      "evidence": [
+        {"path": "docs/admin/networking/index.md", "start_line": 8, "end_line": 9, "why": "Only the control plane needs an inbound address reachable by users and workspaces"},
+        {"path": "docs/admin/networking/index.md", "start_line": 31, "end_line": 34, "why": "Clients and agents connect to CODER_ACCESS_URL over HTTP/HTTPS; proxies must support WebSockets"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-14",
+      "scenario": "connectivity",
+      "question": "Is traffic between a developer's laptop and their environment encrypted, and does it go peer to peer or through your server?",
+      "evidence": [
+        {"path": "docs/admin/networking/index.md", "start_line": 11, "end_line": 17, "why": "Direct when possible, relayed through the control plane when NAT traversal fails; end-to-end encrypted; Tailscale-based"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-15",
+      "scenario": "connectivity",
+      "question": "Can we turn off peer-to-peer connections with --block-direct-connections so everything goes through the relay?",
+      "evidence": [
+        {"path": "codersdk/deployment.go", "start_line": 2593, "end_line": 2602, "why": "Block Direct Connections option, env CODER_BLOCK_DIRECT; all CLI connections proxied"},
+        {"path": "docs/reference/cli/server/index.md", "start_line": 248, "end_line": 256, "why": "Generated CLI reference for --block-direct-connections"}
+      ],
+      "notes": "code (flag), mirrored in the generated CLI reference; exact flag in the question"
+    },
+    {
+      "qid": "s1-16",
+      "scenario": "connectivity",
+      "question": "Our servers only reach the internet through a corporate proxy. Will it work with that?",
+      "evidence": [
+        {"path": "docs/admin/setup/index.md", "start_line": 155, "end_line": 159, "why": "Set HTTP_PROXY and HTTPS_PROXY (lowercase also respected) and restart"}
+      ],
+      "notes": "docs; no identifiers"
+    },
+    {
+      "qid": "s1-17",
+      "scenario": "security",
+      "question": "Does it phone home with usage data, and how do we turn that off?",
+      "evidence": [
+        {"path": "docs/admin/setup/telemetry.md", "start_line": 5, "end_line": 8, "why": "Telemetry on by default; disable with CODER_TELEMETRY_ENABLE=false"},
+        {"path": "docs/admin/setup/telemetry.md", "start_line": 46, "end_line": 50, "why": "Toggle with env var or --telemetry flag"},
+        {"path": "codersdk/deployment.go", "start_line": 1957, "end_line": 1965, "why": "Telemetry Enable option; default true outside tests"}
+      ],
+      "notes": "docs and code; no identifiers"
+    },
+    {
+      "qid": "s1-18",
+      "scenario": "security",
+      "question": "Can we get the audit trail into Splunk or whatever SIEM we use?",
+      "evidence": [
+        {"path": "docs/admin/security/audit-logs.md", "start_line": 84, "end_line": 100, "why": "Audit logs via REST API and as service logs for tools like Splunk"}
+      ],
+      "notes": "docs; product name in the question"
+    },
+    {
+      "qid": "s1-19",
+      "scenario": "security",
+      "question": "How are local user passwords stored in the database?",
+      "evidence": [
+        {"path": "coderd/userpassword/userpassword.go", "start_line": 26, "end_line": 40, "why": "PBKDF2-SHA256, 65535 iterations, 64-byte hash, 16-byte salt"},
+        {"path": "coderd/userpassword/userpassword.go", "start_line": 112, "end_line": 127, "why": "Hash() generates a random salt and derives the key with pbkdf2.Key"}
+      ],
+      "notes": "code only; no identifiers"
+    },
+    {
+      "qid": "s1-20",
+      "scenario": "security",
+      "question": "Is the API rate limited by default? How many requests per minute?",
+      "evidence": [
+        {"path": "codersdk/deployment.go", "start_line": 3369, "end_line": 3377, "why": "API Rate Limit option (hidden): 512 requests per minute per user or IP"},
+        {"path": "coderd/coderd.go", "start_line": 464, "end_line": 469, "why": "Defaults: API rate limit 512, login rate limit 60"}
+      ],
+      "notes": "code only (the option is hidden, so it is not in the generated CLI reference); no identifiers"
+    }
+  ]
+}
