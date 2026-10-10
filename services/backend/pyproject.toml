@@ -28,6 +28,11 @@ dev = [
     "ruff>=0.8",
 ]
 
+[tool.uv]
+# sqlite-vec needs sqlite3 extension loading, which uv's managed Pythons have and some
+# system Pythons (the GitHub macOS runner's /usr/local/bin/python3.12) don't.
+python-preference = "only-managed"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
