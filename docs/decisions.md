@@ -96,5 +96,10 @@ Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed 
 - Measured: full index build 24 min 25 s wall (1,440 s embedding + inserts, 26 s ingestion), DB 128 MB (chunks 40 MB, FTS 43 MB, vectors 45 MB), unchanged re-index 29 s (4 s store sync). search() over 35 varied questions, warm: p50 47 ms, p95 63 ms on the `/mnt/c` path, p50 24 ms, p95 33 ms on ext4. Budget 0.8 s. The first search in a process takes 1.1 s (imports and model load), so the backend should load it at startup.
 - `wingline index` writes the store directly; the JSONL output from D16 is gone (nothing reads it now).
 
+## D18. Redact secret-looking strings instead of skipping files; keep enterprise/. Accepted
+- Michael, 2026-10-10. Files named like secrets (.env, *.pem, key files) are still skipped whole. Elsewhere, only the credential-looking value is replaced with `[REDACTED]` (newlines kept, so line ranges and citations stay valid) and the rest of the file is indexed. Effect on the seed corpus: `site/src/api/api.ts` (Coder's frontend API client, previously skipped for a public dev CSRF token) is now indexed as 88 chunks, 1 redacted. No allow-list needed.
+- `enterprise/` (Coder's source-available paid-feature code) stays in the seed corpus: it is public, read into a local index only, never run or redistributed.
+- The seed corpus is only test material; scope and licensing calls for it are made without blocking (Michael's direction).
+
 ## Unchanged from SPEC
 Tauri v2 (Rust capture + React/TS UI), Python 3.12 + FastAPI, tree-sitter chunking with sliding-window fallback, the hybrid retrieval design, the answer policy and verifier (SPEC §6), the latency budget, the data contracts' fields, the spikes in §12, and the STT choice between Deepgram and AssemblyAI made at spike S2.
