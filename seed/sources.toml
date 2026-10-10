@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Ingest config for the seed corpus (TEST_PLAN §1). Read with stdlib tomllib.
+#
+# path: source root, relative to this file.
+# Globs are fnmatch patterns (Python stdlib) matched against each file's path
+# relative to the source root, with "/" separators. "*" also matches "/", so
+# "*.go" means every .go file at any depth. A file is selected when it matches
+# an include glob and no exclude glob. Includes are an allowlist of text
+# extensions, so binaries, images, and lockfiles never match.
+
+[[sources]]
+name = "coder"
+path = "corpus/coder"
+kind = "repo"
+include = [
+    "*.go",
+    "site/src/*.ts",
+    "site/src/*.tsx",
+    "examples/*.tf",
+    "examples/*.md",
+    "helm/*/values.yaml",
+    "README.md",
+    "SECURITY.md",
+]
+exclude = [
+    # tests, mocks, fixtures, stories
+    "*_test.go",
+    "*/testdata/*",
+    "*/fixtures/*",
+    "*mock/*",
+    "*test/*",
+    "*testutil/*",
+    "coderd/database/dbgen/*",
+    "*.test.ts",
+    "*.test.tsx",
+    "*.stories.tsx",
+    "*.mocks.ts",
+    "site/src/testHelpers/*",
+    "site/src/__mocks__/*",
+    # vendored
+    "*/vendor/*",
+    "*/node_modules/*",
+    # generated ("Code generated ... DO NOT EDIT" files, found by path)
+    # ponytail: listed by path at the pinned sha, so a re-pin can let new generated
+    # files in; if one does, have ingestion skip files whose header says DO NOT EDIT.
+    "*.pb.go",
+    "*_gen.go",
+    "*Generated.ts",
+    "coderd/apidoc/*",
+    "coderd/database/queries.sql.go",
+    "coderd/database/models.go",
+    "coderd/database/querier.go",
+    "coderd/database/*_constraint.go",
+    "coderd/database/dbmetrics/querymetrics.go",
+    # build tooling
+    "scripts/*",
+]
+
+[[sources]]
+name = "coder-docs"
+path = "corpus/coder/docs"
+kind = "docs"
+# Includes the generated API and CLI reference pages: they are the public docs.
+include = ["*.md"]
+exclude = []

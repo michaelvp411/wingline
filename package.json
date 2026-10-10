@@ -7,7 +7,8 @@
     "schema": "uv run --directory services/backend python -m wingline.contracts ../../schema",
     "typecheck": "tsc --noEmit --strict apps/desktop/src/contracts.ts",
     "lint": "uv run --directory services/backend ruff check . && uv run --directory services/backend ruff format --check .",
-    "test": "npm run lint && npm run typecheck && uv run --directory services/backend pytest -q"
+    "test": "npm run lint && npm run typecheck && uv run --directory services/backend pytest -q",
+    "seed": "uv run --directory services/backend python ../../seed/fetch_seed.py"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

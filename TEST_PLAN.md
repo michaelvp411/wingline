@@ -5,9 +5,9 @@ Purpose: a repeatable way to measure whether the app answers technical questions
 ## 1. Seed corpus (the stand-in "company")
 
 - Source: the public Coder open-source repository and its public documentation. Placeholder only.
-- Fetched by `seed/fetch_seed.sh`, pinned to an exact commit recorded in `seed/SEED_LOCK` (Claude Code chooses a recent commit at build time and records the sha and date). The corpus is not committed to this repo.
+- Fetched by `seed/fetch_seed.py` (`npm run seed`), pinned to an exact commit recorded in `seed/SEED_LOCK` (Claude Code chooses a recent commit at build time and records the sha and date). The corpus is not committed to this repo.
 - Check the license of what is ingested and record it in `seed/README.md`. Fixtures may paraphrase and quote short excerpts only.
-- Ingest config: `seed/sources.yaml` lists the repo paths and docs folders to include, plus excludes (vendored code, generated files, binaries, lockfiles).
+- Ingest config: `seed/sources.toml` lists the repo paths and docs folders to include, plus excludes (vendored code, generated files, binaries, lockfiles).
 - Public material only. No internal or customer material from any employer, ever.
 
 ## 2. Fixtures: five synthetic sales calls
