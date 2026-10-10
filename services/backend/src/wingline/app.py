@@ -22,9 +22,8 @@ from pydantic import BaseModel, ValidationError
 from pydantic_core import to_jsonable_python
 
 from wingline import pipeline
-from wingline.sources.replay import Fixture, ReplaySource
-
 from wingline.env import load_env
+from wingline.sources.replay import Fixture, ReplaySource
 
 HOST = "127.0.0.1"
 REPO = Path(__file__).resolve().parents[4]

@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Source -> detector -> answerer, shared by the API and the eval harness (SPEC §1, §9).
 
-The detector (#14) and answerer (#15) plug in through the two protocols below. Until
-they land, StubDetector and StubAnswerer keep the loop running end to end; swap them
-in default_detector() and default_answerer().
+The detector (#14) and answerer (#15) plug in through the two protocols below.
+StubDetector and StubAnswerer need no LLM or index; tests use them.
 
 Every message is a dict handed to `emit`, the same shapes the WebSocket sends:
   {"type": "transcript", "event": TranscriptEvent}
@@ -19,7 +18,7 @@ import os
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -78,22 +77,17 @@ def index_path() -> Path:
     return Path(os.environ.get("WINGLINE_DB", DEFAULT_DB))
 
 
-# The index's sqlite connection is opened once and is bound to the thread that opened it,
-# so every search runs on this one thread. It also keeps blocking work off the event loop.
-# ponytail: one thread serializes overlapping questions (~0.2 s each, warm); open a
-# connection per thread if the eval shows queueing inside retrieve_ms.
-_search_thread = ThreadPoolExecutor(max_workers=1, thread_name_prefix="search")
-
-
 async def search(question: str) -> list[dict]:
+    from wingline.retrieval import in_search_thread
     from wingline.retrieval import search as _search
 
-    return await asyncio.get_running_loop().run_in_executor(_search_thread, _search, question)
+    return await in_search_thread(_search, question)
 
 
-def warm_up() -> None:
+def warm_up() -> Future:
     """Load the index and embedding model in the background (the first search takes
-    seconds, D17), so the first question doesn't pay for it. Returns at once."""
+    seconds, D17), so the first question doesn't pay for it. Returns at once; await the future to
+    wait for it."""
 
     def warm() -> None:
         from wingline.retrieval import search as _search
@@ -103,7 +97,9 @@ def warm_up() -> None:
         except Exception:
             log.exception("index warm-up failed")
 
-    _search_thread.submit(warm)
+    from wingline.retrieval import search_thread
+
+    return search_thread.submit(warm)
 
 
 class StubAnswerer:
@@ -139,11 +135,15 @@ class StubAnswerer:
 
 
 def default_detector() -> Detector:
-    return StubDetector()  # #14 replaces this
+    from wingline.detect import Detector
+
+    return Detector()
 
 
 def default_answerer() -> Answerer:
-    return StubAnswerer()  # #15 replaces this
+    from wingline.answer import AnswerService
+
+    return AnswerService()
 
 
 async def answer(answerer: Answerer, detection: Detection, detect_ms: float, emit: Emit) -> None:
@@ -228,6 +228,8 @@ async def replay_fixture(
 
     if not isinstance(fixture, Fixture):
         fixture = Fixture.load(fixture)
+    if index_path().exists():
+        await asyncio.wrap_future(warm_up())  # cold load is startup cost, not answer latency
     out = ReplayResult([], [], [])
     sent_at: dict[str, float] = {}
     det_at: dict[str, float] = {}

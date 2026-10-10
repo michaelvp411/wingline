@@ -19,6 +19,9 @@ SAMPLE = Path(__file__).resolve().parents[3] / "eval" / "fixtures" / "sample-00-
 @pytest.fixture(autouse=True)
 def no_index(monkeypatch, tmp_path):
     monkeypatch.setenv("WINGLINE_DB", str(tmp_path / "missing.db"))
+    # plumbing tests; the real detector and answer service have their own
+    monkeypatch.setattr(pipeline, "default_detector", pipeline.StubDetector)
+    monkeypatch.setattr(pipeline, "default_answerer", pipeline.StubAnswerer)
 
 
 def tiny(**kw) -> Fixture:

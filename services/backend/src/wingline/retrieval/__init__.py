@@ -7,9 +7,11 @@ and BM25 over identifiers pulled from the question (flags, env vars, config keys
 names) as exact phrases. No reranker (D10).
 """
 
+import asyncio
 import os
 import re
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 from pathlib import Path
 
@@ -21,6 +23,17 @@ DEFAULT_DB = Path(__file__).resolve().parents[5] / "data" / "wingline.db"
 # per-user data dir instead.
 LIST_K = 30  # depth of each ranked list before fusion
 RRF_K = 60  # the constant from Cormack et al. 2009
+
+# _open()'s sqlite connection is bound to the thread that opened it, so callers on an
+# event loop run search() through in_search_thread(); that also keeps it off the loop.
+# ponytail: one thread serializes overlapping questions (~0.2 s each, warm); open a
+# connection per thread if the eval shows queueing inside retrieve_ms.
+search_thread = ThreadPoolExecutor(max_workers=1, thread_name_prefix="search")
+
+
+async def in_search_thread(fn, *args):
+    return await asyncio.get_running_loop().run_in_executor(search_thread, fn, *args)
+
 
 _IDENT = re.compile(
     r"`([^`]+)`"  # anything in backticks
