@@ -62,5 +62,8 @@ Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed 
 ## D12. License identifier AGPL-3.0-or-later. Proposed
 - CLAUDE.md says "AGPL-3.0" without choosing "-only" or "-or-later". Using `AGPL-3.0-or-later`, the form the GNU license notice recommends. Michael: switch to `-only` if you'd rather not allow future AGPL versions. It is a one-line sed across headers today.
 
+## D13. Parallel task execution. Accepted
+- Michael, 2026-10-09: "one milestone at a time" became "tasks run in parallel when dependencies allow; gates still pass in order", to allow multi-agent building. Desktop builds are verified in CI rather than locally until Rust is installed on a dev machine.
+
 ## Unchanged from SPEC
 Tauri v2 (Rust capture + React/TS UI), Python 3.12 + FastAPI, tree-sitter chunking with sliding-window fallback, the hybrid retrieval design, the answer policy and verifier (SPEC §6), the latency budget, the data contracts' fields, the spikes in §12, and the STT choice between Deepgram and AssemblyAI made at spike S2.
