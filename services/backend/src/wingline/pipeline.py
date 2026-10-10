@@ -43,12 +43,14 @@ class Detector(Protocol):
 
 
 class Answerer(Protocol):
-    def answer(self, detection: Detection) -> AsyncIterator[tuple[Answer, bool]]:
+    def answer(
+        self, detection: Detection, detect_ms: float = 0.0
+    ) -> AsyncIterator[tuple[Answer, bool]]:
         """Yield (answer, final): any partials with final=False, then one with final=True.
 
-        Fill Timings for your own stages only (retrieve, llm_*), detect_ms=0, and
-        total_ms = your own elapsed time. The pipeline adds detect_ms to both.
-        Several answer() calls can run at once (a new question doesn't wait).
+        detect_ms is measured by the pipeline (0 for /ask). Report it in Timings and make
+        total_ms = detect_ms + this call's wall time. Several answer() calls can run at
+        once (a new question doesn't wait). Matches AnswerService in #37.
         """
         ...
 
@@ -107,7 +109,9 @@ def warm_up() -> None:
 class StubAnswerer:
     """Always abstains. Lists the closest retrieved chunks when an index exists."""
 
-    async def answer(self, detection: Detection) -> AsyncIterator[tuple[Answer, bool]]:
+    async def answer(
+        self, detection: Detection, detect_ms: float = 0.0
+    ) -> AsyncIterator[tuple[Answer, bool]]:
         t0 = time.perf_counter()
         hits, retrieve_ms = [], 0.0
         if index_path().exists():
@@ -123,12 +127,14 @@ class StubAnswerer:
             citations=[],
             confidence="low",
         )
-        zero = dict(detect_ms=0, retrieve_ms=retrieve_ms, llm_first_token_ms=0, llm_total_ms=0)
-        ms = (time.perf_counter() - t0) * 1000
+        zero = dict(
+            detect_ms=detect_ms, retrieve_ms=retrieve_ms, llm_first_token_ms=0, llm_total_ms=0
+        )
+        ms = detect_ms + (time.perf_counter() - t0) * 1000
         yield Answer(**partial, timings=Timings(**zero, total_ms=ms)), False
         partial["citations"] = [Citation(chunk_id=h["id"], uri=h["uri"]) for h in hits[:3]]
         partial["bullets"] = ["Closest sources below." if hits else "No index found."]
-        ms = (time.perf_counter() - t0) * 1000
+        ms = detect_ms + (time.perf_counter() - t0) * 1000
         yield Answer(**partial, timings=Timings(**zero, total_ms=ms)), True
 
 
@@ -141,12 +147,10 @@ def default_answerer() -> Answerer:
 
 
 async def answer(answerer: Answerer, detection: Detection, detect_ms: float, emit: Emit) -> None:
-    """Stream one detection's answers to `emit`, adding detect_ms to the timings."""
+    """Stream one detection's answers to `emit`."""
     try:
-        async for a, final in answerer.answer(detection):
-            t = a.timings
-            t = t.model_copy(update={"detect_ms": detect_ms, "total_ms": t.total_ms + detect_ms})
-            emit({"type": "answer", "answer": a.model_copy(update={"timings": t}), "final": final})
+        async for a, final in answerer.answer(detection, detect_ms):
+            emit({"type": "answer", "answer": a, "final": final})
     except Exception as e:
         log.exception("answerer failed on %s", detection.id)
         emit({"type": "error", "message": f"answer failed for {detection.id}: {e}"})

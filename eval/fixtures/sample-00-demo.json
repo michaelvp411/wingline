@@ -22,7 +22,7 @@
       { "event_index": 8, "qid": "q02" },
       { "event_index": 10, "qid": "q03" }
     ],
-    "non_question_events": [0, 1, 2, 3, 4, 6, 7, 9, 11]
+    "non_question_events": [1, 3, 7]
   },
   "questions": [
     {

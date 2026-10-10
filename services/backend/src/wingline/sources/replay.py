@@ -59,10 +59,15 @@ class Fixture(_Strict):
         qids = {q.qid for q in self.questions}
         n = len(self.events)
         for lab in self.labels.question_events:
-            if not 0 <= lab.event_index < n or lab.qid not in qids:
+            if lab.qid not in qids:
                 raise ValueError(f"bad question label {lab}")
-        if any(not 0 <= i < n for i in self.labels.non_question_events):
-            raise ValueError("non_question_events index out of range")
+        labeled = [lab.event_index for lab in self.labels.question_events]
+        for i in labeled + self.labels.non_question_events:
+            if not 0 <= i < n:
+                raise ValueError(f"label index {i} out of range")
+            e = self.events[i]
+            if e.speaker != "them" or not e.is_final:  # the label convention (#18)
+                raise ValueError(f"label index {i}: only final 'them' events are labeled")
         for q in self.questions:
             if q.reviewed and q.category == "answerable" and not q.evidence:
                 raise ValueError(f"{q.qid}: a reviewed answerable question needs evidence")

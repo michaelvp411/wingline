@@ -68,6 +68,8 @@ def test_fixture_validation() -> None:
                 }
             ]
         )
+    with pytest.raises(ValueError):  # only final "them" lines are labeled
+        tiny(labels={"non_question_events": [0]})
     with pytest.raises(ValueError):  # label points at a missing question
         tiny(labels={"question_events": [{"event_index": 2, "qid": "nope"}]})
 
@@ -111,7 +113,7 @@ def test_pipeline_end_to_end_with_stubs() -> None:
 
 def test_answers_run_concurrently() -> None:
     class Slow:
-        async def answer(self, d: Detection):
+        async def answer(self, d: Detection, detect_ms: float = 0.0):
             await asyncio.sleep(0.3)
             t = Timings(
                 detect_ms=0, retrieve_ms=0, llm_first_token_ms=0, llm_total_ms=0, total_ms=300

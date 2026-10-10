@@ -104,7 +104,7 @@ Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed 
 ## D20. Pipeline and API (#16): stubs behind narrow protocols, origin check, no re-index endpoint yet. Proposed
 - Detector and answerer plug in through two protocols in `wingline/pipeline.py`; a stub of each runs the loop until #14 and #15 land. Answers stream as `(Answer, final)` pairs; the pipeline passes the measured `detect_ms` to `answer()`, matching the answer service in #37.
 - The API stays in `app.py` (one small file) instead of the issue's `api/*.py`. Requests carrying an `Origin` outside the desktop allowlist get 403 on HTTP and close 1008 on `/ws`, because CORS alone still lets a web page fire a simple POST at localhost. No `Origin` (scripts, the eval) is allowed: such a client could call the HTTP API anyway.
-- Fixtures record one time per event, so replay sets `t_start = t_end = t`. A partial and the same speaker's next final share the id `<fixture>:<index of the first one>`. Fixture files are validated strictly (unknown fields fail) and `reviewed` is per question.
+- Fixtures record one time per event, so replay sets `t_start = t_end = t`. A partial and the same speaker's next final share the id `<fixture>:<index of the first one>`. Fixture files are validated strictly (unknown fields fail), `reviewed` is per question, and labels may name only final "them" events.
 - The issue's "re-index" HTTP endpoint is deferred: a full index takes about 24 min (D17) and `wingline index` covers it. Add the endpoint with the console's Re-index button.
 
 ## Unchanged from SPEC
