@@ -2,14 +2,14 @@
 
 Wingline is AGPL-3.0-or-later. This file lists every third-party dependency in the lockfiles and whether its license is compatible.
 Every license below was read from package metadata (Python distribution metadata, `package-lock.json`, `cargo metadata`), not written from memory.
-Snapshot: 2026-10-10. Python updated for ingestion (#9) and retrieval (#10); npm and Rust from the desktop skeleton (#5); npm updated for the console UI (#17).
+Snapshot: 2026-10-10. Python updated for ingestion (#9), retrieval (#10) and the LLM adapters (#13); npm and Rust from the desktop skeleton (#5).
 
 ## Summary
 
 | Ecosystem | Packages | Shipped / runtime | Dev or build-only | Needs review |
 |---|---|---|---|---|
-| Python (`services/backend/uv.lock`) | 54 | 43 | 11 | 0 |
-| npm (`package-lock.json`) | 60 | 4 | 56 | 0 |
+| Python (`services/backend/uv.lock`) | 56 | 51 | 7 (colorama and packaging are also runtime) | 0 |
+| npm (`package-lock.json`) | 59 | 3 | 56 | 0 |
 | Rust (`apps/desktop/src-tauri/Cargo.lock`, macOS + Windows targets) | 266 | 206 | 60 | 0 |
 
 **Verdict: no incompatible licenses found.** Everything is permissive (MIT, BSD, ISC, Apache-2.0, Zlib, Unicode-3.0, 0BSD, CC0, Unlicense, PSF-2.0), MPL-2.0, or a dual/multi-license with at least one of those options.
@@ -39,8 +39,10 @@ Runtime is the `uv tree --universal --no-dev` set. Licenses come from `License-E
 
 | Package | Version | License | Direct / transitive | Runtime / dev |
 |---|---|---|---|---|
+| anthropic | 1.13.0 | MIT (L) | direct | runtime |
 | fastapi | 0.143.0 | MIT | direct | runtime |
 | fastembed | 0.9.0 | Apache-2.0 | direct | runtime |
+| httpx2 | 2.13.1 | BSD-3-Clause | direct | runtime |
 | pydantic | 2.14.0 | MIT | direct | runtime |
 | sqlite-vec | 0.1.9 | MIT OR Apache-2.0 | direct | runtime |
 | tree-sitter | 0.25.2 | MIT | direct | runtime |
@@ -51,6 +53,7 @@ Runtime is the `uv tree --universal --no-dev` set. Licenses come from `License-E
 | annotated-types | 0.8.0 | MIT | transitive | runtime |
 | anyio | 4.15.1 | MIT | transitive | runtime |
 | certifi | 2026.7.22 | MPL-2.0 | transitive | runtime |
+| docstring-parser | 0.18.0 | MIT (L) | transitive | runtime |
 | charset-normalizer | 3.5.2 | MIT | transitive | runtime |
 | click | 8.5.0 | BSD-3-Clause | transitive | runtime |
 | colorama | 0.4.6 | BSD (C, P; Windows only, via click/loguru/tqdm) | transitive | runtime |
@@ -58,11 +61,14 @@ Runtime is the `uv tree --universal --no-dev` set. Licenses come from `License-E
 | flatbuffers | 25.12.19 | Apache-2.0 | transitive | runtime |
 | fsspec | 2026.9.0 | BSD-3-Clause | transitive | runtime |
 | h11 | 0.16.0 | MIT | transitive | runtime |
+| httpcore2 | 2.13.1 | BSD-3-Clause | transitive | runtime |
+| httpx2-jsfetch | 1.0 | BSD-3-Clause (P; emscripten only) | transitive | runtime |
 | hf-xet | 1.7.0 | Apache-2.0 | transitive | runtime |
 | httpcore | 1.0.9 | BSD-3-Clause | transitive | runtime |
 | httpx | 0.28.1 | BSD-3-Clause | transitive | runtime |
 | huggingface-hub | 1.33.0 | Apache-2.0 | transitive | runtime |
 | idna | 3.20 | BSD-3-Clause | transitive | runtime |
+| jiter | 0.17.0 | MIT | transitive | runtime |
 | loguru | 0.7.3 | MIT | transitive | runtime |
 | mmh3 | 5.3.1 | MIT | transitive | runtime |
 | numpy | 2.5.3 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | transitive | runtime |
@@ -75,28 +81,26 @@ Runtime is the `uv tree --universal --no-dev` set. Licenses come from `License-E
 | pydantic-core | 2.50.0 | MIT | transitive | runtime |
 | pyyaml | 6.0.3 | MIT | transitive | runtime |
 | requests | 2.34.2 | Apache-2.0 | transitive | runtime |
+| sniffio | 1.3.1 | MIT OR Apache-2.0 (L) | transitive | runtime |
 | starlette | 1.7.0 | BSD-3-Clause | transitive | runtime |
 | tokenizers | 0.23.3 | Apache-2.0 | transitive | runtime |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT | transitive | runtime |
+| truststore | 0.10.4 | MIT | transitive | runtime |
 | typing-extensions | 4.16.0 | PSF-2.0 | transitive | runtime |
 | typing-inspection | 0.4.4 | MIT | transitive | runtime |
 | urllib3 | 2.8.0 | MIT | transitive | runtime |
 | win32-setctime | 1.2.0 | MIT (P; Windows only, via loguru) | transitive | runtime |
-| httpx2 | 2.13.1 | BSD-3-Clause | direct | dev |
 | pytest | 9.1.1 | MIT | direct | dev |
 | ruff | 0.17.0 | MIT | direct | dev |
 | colorama | 0.4.6 | BSD (C, P; Windows only) | transitive | dev |
-| httpcore2 | 2.13.1 | BSD-3-Clause | transitive | dev |
-| httpx2-jsfetch | 1.0 | BSD-3-Clause (P; emscripten only) | transitive | dev |
 | iniconfig | 2.3.1 | MIT | transitive | dev |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | transitive | dev |
 | pluggy | 1.6.0 | MIT (L) | transitive | dev |
 | pygments | 2.21.0 | BSD-2-Clause | transitive | dev |
-| truststore | 0.10.4 | MIT | transitive | dev |
 
 Build backend: hatchling (MIT per PyPI, unpinned in `[build-system]`, so it isn't in `uv.lock`). It's used only to build the `wingline` wheel.
 
-Runtime counts: MIT 8, BSD-3-Clause 4, Apache-2.0 1, PSF-2.0 1. Dev counts: MIT 5, BSD-3-Clause 3, BSD-2-Clause 1, Apache-2.0 OR BSD-2-Clause 1, BSD 1.
+Direct runtime counts: MIT 6, BSD-3-Clause 2, Apache-2.0 1, MIT OR Apache-2.0 1. Dev counts: MIT 4, BSD-2-Clause 1, Apache-2.0 OR BSD-2-Clause 1, BSD 1.
 
 ## npm
 

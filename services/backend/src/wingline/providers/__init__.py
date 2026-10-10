@@ -31,7 +31,9 @@ class STT(Protocol):
 
 
 class LLM(Protocol):
-    """Streams text. One instance per role (detect, answer) so each role picks its own model."""
+    """Streams text. One instance per role, provider("llm", role="detect" | "answer"), so
+    each role picks its own model. Structured answers ride on the text as tagged lines
+    (providers/llm_format.py), which keeps this interface the same for every backend."""
 
     def stream(self, *, system: str, prompt: str, max_tokens: int) -> AsyncIterator[str]: ...
 
@@ -46,11 +48,15 @@ class Embedding(Protocol):
 
 
 def _registry() -> dict[str, dict[str, type]]:
-    from wingline.providers import local, stub
+    from wingline.providers import llm_anthropic, llm_openai, local, stub
 
     return {
         "stt": {"stub": stub.StubSTT},
-        "llm": {"stub": stub.StubLLM},
+        "llm": {
+            "stub": stub.StubLLM,
+            "anthropic": llm_anthropic.AnthropicLLM,
+            "openai_compat": llm_openai.OpenAICompatLLM,
+        },
         "embedding": {"stub": stub.StubEmbedding, "local": local.LocalEmbedding},
     }
 
@@ -59,7 +65,10 @@ DEFAULTS = {"embedding": "local"}  # everything else defaults to "stub"
 
 
 def provider(kind: str, **kwargs):
-    """Build the provider for `kind` named by WINGLINE_<KIND> (see DEFAULTS)."""
+    """Build the provider for `kind` named by WINGLINE_<KIND> (see DEFAULTS).
+
+    LLMs take role="detect" or role="answer" (default "answer").
+    """
     name = os.environ.get(f"WINGLINE_{kind.upper()}", DEFAULTS.get(kind, "stub"))
     options = _registry()[kind]
     if name not in options:

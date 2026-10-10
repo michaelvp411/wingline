@@ -12,6 +12,7 @@ import sys
 import time
 from pathlib import Path
 
+from wingline.env import load_env
 from wingline.ingest import Chunk, Stats, commit_sha, ingest_source, load_sources, nested_roots
 from wingline.providers import provider
 from wingline.retrieval import DEFAULT_DB, search, store
@@ -51,6 +52,7 @@ def print_search(question: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
+    load_env()
     ap = argparse.ArgumentParser(prog="wingline")
     ap.add_argument("--db", type=Path, help=f"index file (default: $WINGLINE_DB or {DEFAULT_DB})")
     sub = ap.add_subparsers(dest="cmd", required=True)
