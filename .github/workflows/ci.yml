@@ -23,3 +23,27 @@ jobs:
           enable-cache: true
       - run: npm ci
       - run: npm test
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: npm ci
+      # Debug build without installers keeps CI fast; signed bundles are M5.
+      - run: npm run build -w apps/desktop -- --debug --no-bundle
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'macos-latest'
+        with:
+          name: cargo-lock
+          path: apps/desktop/src-tauri/Cargo.lock

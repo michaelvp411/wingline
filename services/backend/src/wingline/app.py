@@ -5,10 +5,14 @@ import os
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 HOST = "127.0.0.1"
 
 app = FastAPI(title="Wingline")
+# The desktop webview is a different origin: Vite dev server, then Tauri on macOS and Windows.
+DESKTOP_ORIGINS = ["http://localhost:5173", "tauri://localhost", "http://tauri.localhost"]
+app.add_middleware(CORSMiddleware, allow_origins=DESKTOP_ORIGINS)
 
 
 @app.get("/health")
