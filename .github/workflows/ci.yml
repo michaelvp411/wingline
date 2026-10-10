@@ -40,10 +40,5 @@ jobs:
         with:
           workspaces: apps/desktop/src-tauri
       - run: npm ci
-      # Debug build without installers keeps CI fast; signed bundles are M5.
+      # ponytail: debug build, no installers, keeps CI fast; build signed release bundles at M5.
       - run: npm run build -w apps/desktop -- --debug --no-bundle
-      - uses: actions/upload-artifact@v4
-        if: matrix.os == 'macos-latest'
-        with:
-          name: cargo-lock
-          path: apps/desktop/src-tauri/Cargo.lock
