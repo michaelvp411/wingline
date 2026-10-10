@@ -6,7 +6,7 @@ from pathlib import Path
 from wingline.cli import main as cli
 from wingline.ingest import Stats, ingest_source, load_sources, nested_roots
 from wingline.ingest.chunking import MAX_CHARS, chunk_code, chunk_markdown
-from wingline.ingest.secrets import secret_reason
+from wingline.ingest.secrets import REDACTED, redact, secret_file
 from wingline.retrieval import _open, store
 
 GO = """\
@@ -169,16 +169,30 @@ def test_oversized_section_is_split() -> None:
 
 def test_secret_scan() -> None:
     aws = "AKIA" + "Q" * 16  # built at runtime so the repo holds no key-shaped string
-    pem = "-----BEGIN RSA PRIVATE KEY-----\n" + "M" * 64
-    assert secret_reason("cfg.go", f'const k = "{aws}"') == "AWS access key"
-    assert secret_reason("k.txt", pem) == "private key"
-    assert secret_reason("app.py", 'API_KEY = "x9Kd2LmQ7vZ4pR8tW1nB6yH3"') is not None
-    assert secret_reason("deploy/.env", "A=1") == "file name .env"
-    # harmless look-alikes
-    assert secret_reason(".env.example", "API_KEY=") is None
-    assert secret_reason("pki.go", '// parses "-----BEGIN RSA PRIVATE KEY-----" blocks') is None
-    assert secret_reason("c.go", 'TokenCookie = "coder_session_token_23db1dde"') is None
-    assert secret_reason("c.go", 'password: "changeme-changeme-changeme"') is None
+    pem = (
+        "-----BEGIN RSA PRIVATE KEY-----\n"
+        + "M" * 64
+        + "\n"
+        + "M" * 64
+        + "\n-----END RSA PRIVATE KEY-----\n"
+    )
+    assert redact(f'const k = "{aws}"\nx := 1\n') == (
+        f'const k = "{REDACTED}"\nx := 1\n',
+        ["AWS access key"],
+    )
+    text, why = redact("a\n" + pem + "b\n")
+    assert why == ["private key"] and "M" * 40 not in text
+    assert text.count("\n") == ("a\n" + pem + "b\n").count("\n")  # line ranges stay valid
+    assert redact('API_KEY = "x9Kd2LmQ7vZ4pR8tW1nB6yH3"\n')[0] == f'API_KEY = "{REDACTED}"\n'
+    assert secret_file("deploy/.env") and secret_file("certs/server.pem")
+    # harmless look-alikes stay as they are
+    assert not secret_file(".env.example")
+    for ok in [
+        '// parses "-----BEGIN RSA PRIVATE KEY-----" blocks',
+        'TokenCookie = "coder_session_token_23db1dde"',
+        'password: "changeme-changeme-changeme"',
+    ]:
+        assert redact(ok) == (ok, [])
 
 
 def git(repo: Path, *args: str) -> str:
@@ -236,13 +250,16 @@ def test_ingest_sources(tmp_path: Path) -> None:
     code, st = res["corp"]
     docs, dst = res["corp-docs"]
 
-    assert st.skipped_secret == ["creds.go"]
+    assert st.skipped_secret == [] and st.redacted == ["creds.go"]
     assert {c.path for c in code} == {
         "README.md",
+        "creds.go",
         "main.go",
         "ui.tsx",
     }  # docs/ belongs to corp-docs
-    assert st.files == 3 and dst.files == 1
+    assert st.files == 4 and dst.files == 1
+    creds = "".join(c.text for c in code if c.path == "creds.go")
+    assert REDACTED in creds and "AKIA" not in creds
     for c in code:
         assert c.sha == sha
         assert c.uri == f"repo://corp@{sha}/{c.path}#L{c.start_line}-L{c.end_line}"
@@ -252,6 +269,8 @@ def test_ingest_sources(tmp_path: Path) -> None:
         assert re.fullmatch(r"doc://corp-docs/guide/setup\.md(#[\w-]+)?", c.uri)
     assert {c.uri for c in docs} >= {"doc://corp-docs/guide/setup.md#install-1"}
     for c in code + docs:
+        if c.path == "creds.go":
+            continue  # redacted, checked above
         text = (repo / ("docs/" if c.source == "corp-docs" else "") / c.path).read_text("utf-8")
         assert lines_of(text, c.start_line, c.end_line) == c.text
 
@@ -269,7 +288,9 @@ def test_cli_index_and_search(tmp_path: Path, capsys, monkeypatch) -> None:
     _open.cache_clear()
     cli(["index", str(tmp_path / "sources.toml")])
     printed = capsys.readouterr().out
-    assert re.search(r"corp\s+3\s+\d+\s+1\s+0", printed)
+    assert re.search(
+        r"corp\s+4\s+\d+\s+0\s+1\s+0", printed
+    )  # files chunks skipped redacted parse-err
     db = store.connect(db_path)
     assert {s for s, _, _ in store.index_as_of(db)} == {"corp", "corp-docs"}
     n = db.execute("SELECT count(*) FROM chunks").fetchone()[0]
