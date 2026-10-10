@@ -7,7 +7,6 @@ citation metadata, `chunks_fts` the BM25 keyword index, `chunks_vec` the embeddi
 
 import json
 import sqlite3
-import struct
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -51,10 +50,13 @@ COLUMNS = ("id", "source", "path", "start_line", "end_line", "uri", "symbol", "h
 def connect(path: Path | str) -> sqlite3.Connection:
     if str(path) != ":memory:":
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path, check_same_thread=False)  # one reader shared across threads
+    db = sqlite3.connect(path)
     db.enable_load_extension(True)
     sqlite_vec.load(db)
     db.enable_load_extension(False)
+    # Read through mmap: KNN scans every vector, and without it each query re-reads them
+    # from disk (1.4 s vs 13 ms per query on a WSL /mnt/c path, see D17).
+    db.execute("PRAGMA mmap_size = 1073741824")
     db.executescript(_SCHEMA)
     return db
 
@@ -67,10 +69,6 @@ def body(c: Chunk) -> str:
     """
     head = c.symbol or " > ".join(c.heading_path)
     return f"{c.path}\n{head}\n{c.text}" if head else f"{c.path}\n{c.text}"
-
-
-def _vec(v: list[float]) -> bytes:
-    return struct.pack(f"{len(v)}f", *v)
 
 
 def _prepare(db: sqlite3.Connection, emb: Embedding) -> None:
@@ -112,7 +110,7 @@ def sync(
         [(c.sha, c.uri, c.id) for i, c in chunks.items() if i in have],
     )
     db.commit()
-    # Similar lengths batch together, so the model pads less (about 2x faster here).
+    # Similar lengths batch together, so the model pads less (1.5x faster on a sample).
     new = sorted((c for i, c in chunks.items() if i not in have), key=lambda c: len(c.text))
     for n in range(0, len(new), BATCH):
         batch = new[n : n + BATCH]
@@ -127,7 +125,10 @@ def sync(
                 ),
             ).lastrowid  # fmt: skip
             db.execute("INSERT INTO chunks_fts (rowid, body) VALUES (?, ?)", (rowid, b))
-            db.execute("INSERT INTO chunks_vec (rowid, embedding) VALUES (?, ?)", (rowid, _vec(v)))
+            db.execute(
+                "INSERT INTO chunks_vec (rowid, embedding) VALUES (?, ?)",
+                (rowid, sqlite_vec.serialize_float32(v)),
+            )
         db.commit()
     now = datetime.now(UTC).isoformat(timespec="seconds")
     db.execute("DELETE FROM sources")
@@ -150,7 +151,7 @@ def vector_search(db: sqlite3.Connection, query_vec: list[float], k: int) -> lis
     """Rowids of the k nearest chunks by cosine distance, nearest first."""
     rows = db.execute(
         "SELECT rowid FROM chunks_vec WHERE embedding MATCH ? AND k = ? ORDER BY distance",
-        (_vec(query_vec), k),
+        (sqlite_vec.serialize_float32(query_vec), k),
     )
     return [r for (r,) in rows]
 

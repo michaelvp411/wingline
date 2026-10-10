@@ -75,5 +75,23 @@ Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed 
 - `tree-sitter` is pinned `<0.26`: 0.26.0 segfaulted walking the tree of real corpus files (e.g. `coderd/ai_providers.go`) on Linux x86_64 with Python 3.12; 0.25.2 parses all 2,589 files.
 - Why: the SPEC fixes neither a chunk size nor a doc anchor format, and storage is #10's job.
 
+## D17. Store and retrieval: arctic-embed-xs, porter FTS5, RRF k=60, 30-deep lists. Proposed
+- Embedding model: `snowflake/snowflake-arctic-embed-xs` (384-d, Apache-2.0 per its model card) via fastembed on the CPU, default for `wingline index` (`WINGLINE_EMBEDDING=local`; `stub` stays for tests). Measured on the pinned corpus (27,666 chunks, WSL2, 16 threads, shared machine; per-model figures other than arctic-xs are extrapolated from a 320- or 640-chunk random sample, embedded sorted by length):
+
+  | Model | Corpus embed | Query embed p50 |
+  |---|---|---|
+  | snowflake-arctic-embed-xs | 24 min measured (full `wingline index`), 20 min from sample | 2.4 ms |
+  | BAAI/bge-small-en-v1.5 | 42-43 min (sample) | 3.5-3.8 ms |
+  | jinaai/jina-embeddings-v2-base-code | 172 min (sample) | 20.6 ms |
+  | minishlab/potion-retrieval-32M (static) | 0.4 min (sample) | 0.1 ms |
+
+  jina-code takes hours, so it's out. arctic-xs is 2x faster than bge-small for a 1.5-point gap on the general-text MTEB retrieval table in arctic's model card (50.15 vs 51.68 nDCG@10, vendor-published, not code). potion is the fallback if indexing time becomes the complaint. None of these is measured on our questions yet: S1 does that, and swapping the model is one constant plus a re-index (the index records its model and re-embeds everything when it changes). Queries get the card's prefix ("Represent this sentence for searching relevant passages: ").
+- Embedded and keyword-indexed text is `path`, then symbol or heading path, then the chunk text, because later windows of a long symbol lack its name.
+- FTS5 tokenizer: `porter unicode61`. It splits identifiers at `_`, `-`, `.`, so a quoted query `"CODER_ACCESS_URL"` matches the phrase `coder access url` and finds the env var, the `--access-url` flag, and "access URL" in prose; porter folds plurals ("workspaces"). A trigram index was 102 MB vs 43 MB for this one and no faster (3.6 vs 2.3 ms median per query) and makes `"SSO"` match inside unrelated words, so it isn't used.
+- Retrieval: vector top 30, BM25 top 30 over the question's non-stopwords (OR), and BM25 top 30 over identifiers pulled from the question (backticked text, `--flags`, `ENV_VARS`, `snake_case`, `dotted.keys`, `camelCase`/`CamelCase`, acronyms like `OIDC`) as exact phrases. Merged by RRF with k=60 (the constant from Cormack et al. 2009); top 8 returned. No reranker (D10).
+- `PRAGMA mmap_size` is set to 1 GiB: KNN scans every vector, and without mmap each query re-read them, 1.4 s per query on a WSL `/mnt/c` path vs 13 ms with it.
+- Measured: full index build 24 min 25 s wall (1,440 s embedding + inserts, 26 s ingestion), DB 128 MB (chunks 40 MB, FTS 43 MB, vectors 45 MB), unchanged re-index 29 s (4 s store sync). search() over 35 varied questions, warm: p50 47 ms, p95 63 ms on the `/mnt/c` path, p50 24 ms, p95 33 ms on ext4. Budget 0.8 s. The first search in a process takes 1.1 s (imports and model load), so the backend should load it at startup.
+- `wingline index` writes the store directly; the JSONL output from D16 is gone (nothing reads it now).
+
 ## Unchanged from SPEC
 Tauri v2 (Rust capture + React/TS UI), Python 3.12 + FastAPI, tree-sitter chunking with sliding-window fallback, the hybrid retrieval design, the answer policy and verifier (SPEC §6), the latency budget, the data contracts' fields, the spikes in §12, and the STT choice between Deepgram and AssemblyAI made at spike S2.

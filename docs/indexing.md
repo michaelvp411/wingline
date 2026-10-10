@@ -67,9 +67,25 @@ From the Wingline checkout:
 uv run --directory services/backend wingline index /path/to/sources.toml
 ```
 
-It prints, per source, the files indexed, chunks written, files skipped as secrets,
-files with syntax the grammar didn't fully parse (still chunked), and seconds taken. For
-the seed corpus, `npm run seed` then `npm run index`.
+It prints, per source, the files indexed, chunks found, files skipped as secrets,
+files with syntax the grammar didn't fully parse (still chunked), and seconds taken, then
+how many chunks were embedded, kept, and removed. For the seed corpus, `npm run seed`
+then `npm run index`.
+
+The index is one SQLite file, `data/wingline.db` in the Wingline checkout by default
+(`--db` or `WINGLINE_DB` to put it elsewhere). Chunks are embedded locally with a small
+ONNX model (decision D17); the model (~90 MB) downloads from Hugging Face on the first
+run and is cached. The first index of the seed corpus (about 27,700 chunks) takes the
+longest; re-runs embed only chunks whose content changed, so they take seconds to minutes.
+An interrupted run resumes where it stopped.
+
+To check what retrieval finds:
+
+```sh
+uv run --directory services/backend wingline search "does it support OIDC SSO?"
+```
+
+It prints the top 8 chunks as `score  source:path:start-end  symbol-or-heading`.
 
 ## 4. Keep it fresh (decision D9)
 
@@ -98,9 +114,11 @@ Windows Task Scheduler, hourly (one line in PowerShell or cmd):
 schtasks /Create /SC HOURLY /TN "Wingline index" /TR "cmd /c git -C C:\src\acme-api pull -q && uv run --directory C:\wingline\services\backend wingline index C:\wingline\sources.toml"
 ```
 
-## Output (hand-off to the store)
+## What's in the index
 
-The index is written to `--out` as JSON lines, one chunk per line, replaced atomically
-on each run. Fields: `id`, `source`, `path`, `language`, `symbol`, `heading_path`, `sha`,
-`start_line`, `end_line`, `text`, `uri`. `text` is exactly lines `start_line` to
-`end_line` of the file. `data/` is gitignored; the index is never committed.
+`data/wingline.db` holds every chunk (`id`, `source`, `path`, `language`, `symbol`,
+`heading_path`, `sha`, `start_line`, `end_line`, `text`, `uri`; `text` is exactly lines
+`start_line` to `end_line` of the file), an FTS5 keyword index, a sqlite-vec vector
+table, and each source's commit and indexing time ("index as of"). Changing the
+embedding model re-embeds everything on the next run. `data/` is gitignored; the index
+is never committed.
