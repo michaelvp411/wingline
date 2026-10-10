@@ -64,7 +64,7 @@ the index until the literal is removed or the file is excluded on purpose.
 From the Wingline checkout:
 
 ```sh
-uv run --directory services/backend wingline index /path/to/sources.toml --out ../../data/chunks.jsonl
+uv run --directory services/backend wingline index /path/to/sources.toml
 ```
 
 It prints, per source, the files indexed, chunks written, files skipped as secrets,
@@ -82,20 +82,20 @@ runs it too):
 
 ```sh
 #!/bin/sh
-uv run --directory "$HOME/wingline/services/backend" wingline index "$HOME/wingline/sources.toml" --out "$HOME/wingline/data/chunks.jsonl" >/dev/null 2>&1 &
+uv run --directory "$HOME/wingline/services/backend" wingline index "$HOME/wingline/sources.toml" >/dev/null 2>&1 &
 ```
 
 macOS or Linux cron, pulling and re-indexing hourly (`crontab -e`; use the full path to
 `uv` if cron's PATH lacks it):
 
 ```sh
-0 * * * * git -C "$HOME/src/acme-api" pull -q && uv run --directory "$HOME/wingline/services/backend" wingline index "$HOME/wingline/sources.toml" --out "$HOME/wingline/data/chunks.jsonl"
+0 * * * * git -C "$HOME/src/acme-api" pull -q && uv run --directory "$HOME/wingline/services/backend" wingline index "$HOME/wingline/sources.toml"
 ```
 
 Windows Task Scheduler, hourly (one line in PowerShell or cmd):
 
 ```powershell
-schtasks /Create /SC HOURLY /TN "Wingline index" /TR "cmd /c git -C C:\src\acme-api pull -q && uv run --directory C:\wingline\services\backend wingline index C:\wingline\sources.toml --out C:\wingline\data\chunks.jsonl"
+schtasks /Create /SC HOURLY /TN "Wingline index" /TR "cmd /c git -C C:\src\acme-api pull -q && uv run --directory C:\wingline\services\backend wingline index C:\wingline\sources.toml"
 ```
 
 ## Output (hand-off to the store)

@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit --strict apps/desktop/src/contracts.ts",
     "lint": "uv run --directory services/backend ruff check . && uv run --directory services/backend ruff format --check .",
     "test": "npm run lint && npm run typecheck && uv run --directory services/backend pytest -q",
-    "index": "uv run --directory services/backend wingline index ../../seed/sources.toml --out ../../data/chunks.jsonl",
+    "index": "uv run --directory services/backend wingline index ../../seed/sources.toml",
+    "search": "uv run --directory services/backend wingline search",
     "seed": "uv run --directory services/backend python ../../seed/fetch_seed.py"
   },
   "devDependencies": {

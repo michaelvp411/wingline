@@ -37,24 +37,30 @@ class LLM(Protocol):
 
 
 class Embedding(Protocol):
+    name: str  # recorded in the index, so a model change forces a re-embed
     dim: int
 
     def embed(self, texts: list[str]) -> list[list[float]]: ...
 
+    def embed_query(self, text: str) -> list[float]: ...  # may add a model's query prefix
+
 
 def _registry() -> dict[str, dict[str, type]]:
-    from wingline.providers import stub
+    from wingline.providers import local, stub
 
     return {
         "stt": {"stub": stub.StubSTT},
         "llm": {"stub": stub.StubLLM},
-        "embedding": {"stub": stub.StubEmbedding},
+        "embedding": {"stub": stub.StubEmbedding, "local": local.LocalEmbedding},
     }
 
 
+DEFAULTS = {"embedding": "local"}  # everything else defaults to "stub"
+
+
 def provider(kind: str, **kwargs):
-    """Build the provider for `kind` named by WINGLINE_<KIND> (default "stub")."""
-    name = os.environ.get(f"WINGLINE_{kind.upper()}", "stub")
+    """Build the provider for `kind` named by WINGLINE_<KIND> (see DEFAULTS)."""
+    name = os.environ.get(f"WINGLINE_{kind.upper()}", DEFAULTS.get(kind, "stub"))
     options = _registry()[kind]
     if name not in options:
         raise ValueError(f"WINGLINE_{kind.upper()}={name!r}; choose one of {sorted(options)}")

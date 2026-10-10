@@ -1,58 +1,72 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""`wingline` command line. `wingline index <sources.toml>` ingests every source.
+"""`wingline` command line.
 
-Hand-off to the store (#10): chunks are written as JSON lines, one Chunk per line
-(fields in wingline.ingest.Chunk), replacing the file on each run.
-
-ponytail: rewrites the whole index every run (~25 s for the seed corpus); once #10's
-store exists, skip re-embedding chunks whose id is unchanged.
+`wingline index <sources.toml>` ingests every source into the SQLite index, embedding
+only chunks it hasn't seen. `wingline search "<question>"` prints the top hits.
 """
 
 import argparse
-import json
 import logging
+import os
 import sys
 import time
-from dataclasses import asdict
 from pathlib import Path
 
-from wingline.ingest import Stats, ingest_source, load_sources, nested_roots
+from wingline.ingest import Chunk, Stats, commit_sha, ingest_source, load_sources, nested_roots
+from wingline.providers import provider
+from wingline.retrieval import DEFAULT_DB, search, store
 
 
-def index(config: Path, out: Path) -> None:
+def index(config: Path, db_path: Path) -> None:
     sources = load_sources(config)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_suffix(out.suffix + ".tmp")
-    stats: dict[str, Stats] = {}
+    chunks: list[Chunk] = []
     print(f"{'source':<16}{'files':>8}{'chunks':>9}{'secrets':>9}{'parse-err':>10}{'seconds':>9}")
-    with tmp.open("w", encoding="utf-8", newline="\n") as f:
-        for s in sources:
-            t0 = time.perf_counter()
-            st = stats[s.name] = Stats()
-            for chunk in ingest_source(s, nested_roots(s, sources), st):
-                f.write(json.dumps(asdict(chunk), ensure_ascii=False) + "\n")
-            print(
-                f"{s.name:<16}{st.files:>8}{st.chunks:>9}{len(st.skipped_secret):>9}"
-                f"{len(st.parse_errors):>10}{time.perf_counter() - t0:>9.1f}"
-            )
-            for p in st.unreadable:
-                print(f"  not UTF-8, skipped: {p}")
-    tmp.replace(out)
-    print(f"wrote {sum(s.chunks for s in stats.values())} chunks to {out}")
+    for s in sources:
+        t0 = time.perf_counter()
+        st = Stats()
+        chunks.extend(ingest_source(s, nested_roots(s, sources), st))
+        print(
+            f"{s.name:<16}{st.files:>8}{st.chunks:>9}{len(st.skipped_secret):>9}"
+            f"{len(st.parse_errors):>10}{time.perf_counter() - t0:>9.1f}"
+        )
+        for p in st.unreadable:
+            print(f"  not UTF-8, skipped: {p}")
+    t0 = time.perf_counter()
+    db = store.connect(db_path)
+    shas = {s.name: commit_sha(s.root) for s in sources}
+    n = store.sync(db, chunks, provider("embedding"), shas)
+    print(
+        f"{db_path}: {n['added']} chunks embedded, {n['kept']} unchanged, "
+        f"{n['removed']} removed in {time.perf_counter() - t0:.1f}s"
+    )
+
+
+def print_search(question: str) -> None:
+    for r in search(question):
+        where = r["symbol"] or " > ".join(r["heading_path"])
+        line = f"{r['score']:.4f}  {r['source']}:{r['path']}:{r['start_line']}-{r['end_line']}"
+        print(f"{line}  {where}" if where else line)
 
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="wingline")
+    ap.add_argument("--db", type=Path, help=f"index file (default: $WINGLINE_DB or {DEFAULT_DB})")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    ix = sub.add_parser("index", help="ingest the sources in a sources.toml into chunks")
+    ix = sub.add_parser("index", help="ingest the sources in a sources.toml into the index")
     ix.add_argument("config", type=Path, help="path to sources.toml")
-    ix.add_argument("--out", type=Path, default=Path("data/chunks.jsonl"), help="JSONL output")
+    se = sub.add_parser("search", help="print the top 8 chunks for a question")
+    se.add_argument("question")
     args = ap.parse_args(argv)
+    if args.db:
+        os.environ["WINGLINE_DB"] = str(args.db)
     logging.basicConfig(
         level=logging.WARNING, format="%(levelname)s %(message)s", stream=sys.stderr
     )
+    if args.cmd == "search":
+        print_search(args.question)
+        return
     t0 = time.perf_counter()
-    index(args.config, args.out)
+    index(args.config, Path(os.environ.get("WINGLINE_DB", DEFAULT_DB)))
     print(f"done in {time.perf_counter() - t0:.1f}s")
 
 
