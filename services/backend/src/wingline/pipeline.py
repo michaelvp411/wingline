@@ -1,0 +1,249 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Source -> detector -> answerer, shared by the API and the eval harness (SPEC §1, §9).
+
+The detector (#14) and answerer (#15) plug in through the two protocols below. Until
+they land, StubDetector and StubAnswerer keep the loop running end to end; swap them
+in default_detector() and default_answerer().
+
+Every message is a dict handed to `emit`, the same shapes the WebSocket sends:
+  {"type": "transcript", "event": TranscriptEvent}
+  {"type": "detection", "detection": Detection}
+  {"type": "answer", "answer": Answer, "final": bool}
+  {"type": "error", "message": str}
+Values are Pydantic models; the WebSocket layer serializes them.
+"""
+
+import asyncio
+import logging
+import os
+import time
+import uuid
+from collections.abc import AsyncIterator, Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol
+
+from wingline.contracts import Answer, Citation, Detection, Timings, TranscriptEvent
+from wingline.providers import TranscriptSource
+
+log = logging.getLogger(__name__)
+
+Emit = Callable[[dict], None]
+
+
+class Detector(Protocol):
+    async def detect(self, event: TranscriptEvent) -> list[Detection]:
+        """Called with every final TranscriptEvent, in order, one call at a time.
+
+        Keep any context window as instance state. Return [] when nothing is detected.
+        The pipeline times this call and reports it as detect_ms.
+        """
+        ...
+
+
+class Answerer(Protocol):
+    def answer(self, detection: Detection) -> AsyncIterator[tuple[Answer, bool]]:
+        """Yield (answer, final): any partials with final=False, then one with final=True.
+
+        Fill Timings for your own stages only (retrieve, llm_*), detect_ms=0, and
+        total_ms = your own elapsed time. The pipeline adds detect_ms to both.
+        Several answer() calls can run at once (a new question doesn't wait).
+        """
+        ...
+
+
+class StubDetector:
+    """Any final "them" utterance ending in "?" is a technical question, verbatim."""
+
+    async def detect(self, event: TranscriptEvent) -> list[Detection]:
+        if event.speaker != "them" or not event.text.rstrip().endswith("?"):
+            return []
+        return [
+            Detection(
+                id=f"det-{uuid.uuid4().hex[:12]}",
+                trigger_event_ids=[event.id],
+                kind="technical_question",
+                question_text=event.text.strip(),
+                detected_at=time.time(),
+            )
+        ]
+
+
+def index_path() -> Path:
+    from wingline.retrieval import DEFAULT_DB
+
+    return Path(os.environ.get("WINGLINE_DB", DEFAULT_DB))
+
+
+# The index's sqlite connection is opened once and is bound to the thread that opened it,
+# so every search runs on this one thread. It also keeps blocking work off the event loop.
+# ponytail: one thread serializes overlapping questions (~0.2 s each, warm); open a
+# connection per thread if the eval shows queueing inside retrieve_ms.
+_search_thread = ThreadPoolExecutor(max_workers=1, thread_name_prefix="search")
+
+
+async def search(question: str) -> list[dict]:
+    from wingline.retrieval import search as _search
+
+    return await asyncio.get_running_loop().run_in_executor(_search_thread, _search, question)
+
+
+def warm_up() -> None:
+    """Load the index and embedding model in the background (the first search takes
+    seconds, D17), so the first question doesn't pay for it. Returns at once."""
+
+    def warm() -> None:
+        from wingline.retrieval import search as _search
+
+        try:
+            _search("warm up")
+        except Exception:
+            log.exception("index warm-up failed")
+
+    _search_thread.submit(warm)
+
+
+class StubAnswerer:
+    """Always abstains. Lists the closest retrieved chunks when an index exists."""
+
+    async def answer(self, detection: Detection) -> AsyncIterator[tuple[Answer, bool]]:
+        t0 = time.perf_counter()
+        hits, retrieve_ms = [], 0.0
+        if index_path().exists():
+            hits = await search(detection.question_text)
+            retrieve_ms = (time.perf_counter() - t0) * 1000
+        headline = "Stub answerer: no answer generated. Verify with engineering."
+        # Headline first (SPEC §6), then the full card.
+        partial = dict(
+            detection_id=detection.id,
+            status="abstained",
+            headline=headline,
+            bullets=[],
+            citations=[],
+            confidence="low",
+        )
+        zero = dict(detect_ms=0, retrieve_ms=retrieve_ms, llm_first_token_ms=0, llm_total_ms=0)
+        ms = (time.perf_counter() - t0) * 1000
+        yield Answer(**partial, timings=Timings(**zero, total_ms=ms)), False
+        partial["citations"] = [Citation(chunk_id=h["id"], uri=h["uri"]) for h in hits[:3]]
+        partial["bullets"] = ["Closest sources below." if hits else "No index found."]
+        ms = (time.perf_counter() - t0) * 1000
+        yield Answer(**partial, timings=Timings(**zero, total_ms=ms)), True
+
+
+def default_detector() -> Detector:
+    return StubDetector()  # #14 replaces this
+
+
+def default_answerer() -> Answerer:
+    return StubAnswerer()  # #15 replaces this
+
+
+async def answer(answerer: Answerer, detection: Detection, detect_ms: float, emit: Emit) -> None:
+    """Stream one detection's answers to `emit`, adding detect_ms to the timings."""
+    try:
+        async for a, final in answerer.answer(detection):
+            t = a.timings
+            t = t.model_copy(update={"detect_ms": detect_ms, "total_ms": t.total_ms + detect_ms})
+            emit({"type": "answer", "answer": a.model_copy(update={"timings": t}), "final": final})
+    except Exception as e:
+        log.exception("answerer failed on %s", detection.id)
+        emit({"type": "error", "message": f"answer failed for {detection.id}: {e}"})
+
+
+async def run(source: TranscriptSource, detector: Detector, answerer: Answerer, emit: Emit) -> None:
+    """Run a source to its end and wait for every answer. Cancel the task to stop.
+
+    Transcript events go out as they arrive; detection runs in its own task so a slow
+    detector doesn't hold up the transcript; each detection is answered in its own task.
+    """
+    finals: asyncio.Queue[TranscriptEvent | None] = asyncio.Queue()
+
+    async with asyncio.TaskGroup() as tg:
+
+        async def detect_loop() -> None:
+            while (ev := await finals.get()) is not None:
+                t0 = time.perf_counter()
+                try:
+                    found = await detector.detect(ev)
+                except Exception as e:
+                    log.exception("detector failed on %s", ev.id)
+                    emit({"type": "error", "message": f"detection failed on {ev.id}: {e}"})
+                    continue
+                ms = (time.perf_counter() - t0) * 1000
+                for d in found:
+                    emit({"type": "detection", "detection": d})
+                    tg.create_task(answer(answerer, d, ms, emit))
+
+        tg.create_task(detect_loop())
+        async for ev in source.events():
+            emit({"type": "transcript", "event": ev})
+            if ev.is_final:
+                finals.put_nowait(ev)
+        finals.put_nowait(None)
+
+
+def ask_detection(question: str) -> Detection:
+    """A typed question (POST /ask) becomes a Detection with no trigger events."""
+    return Detection(
+        id=f"ask-{uuid.uuid4().hex[:12]}",
+        trigger_event_ids=[],
+        kind="technical_question",
+        question_text=question.strip(),
+        detected_at=time.time(),
+    )
+
+
+@dataclass
+class ReplayResult:
+    events: list[TranscriptEvent]  # events[i] came from fixture event i
+    detections: list[Detection]
+    answers: list[Answer]  # final answers only, in completion order
+    first_text_ms: dict[str, float] = field(default_factory=dict)
+    # Wall time per detection id from the emission of its last trigger event to the
+    # first answer message with a headline (SPEC §6 "first visible text").
+    errors: list[str] = field(default_factory=list)
+
+
+async def replay_fixture(
+    fixture, detector: Detector | None = None, answerer: Answerer | None = None
+) -> ReplayResult:
+    """Headless replay for the eval harness: fast mode, same pipeline, no web server.
+
+    `fixture` is a Fixture or a path to a fixture file.
+    """
+    from wingline.sources.replay import Fixture, ReplaySource
+
+    if not isinstance(fixture, Fixture):
+        fixture = Fixture.load(fixture)
+    out = ReplayResult([], [], [])
+    sent_at: dict[str, float] = {}
+    det_at: dict[str, float] = {}
+
+    def emit(msg: dict) -> None:
+        t = time.perf_counter()
+        match msg["type"]:
+            case "transcript":
+                out.events.append(msg["event"])
+                sent_at[msg["event"].id] = t
+            case "detection":
+                d = msg["detection"]
+                out.detections.append(d)
+                det_at[d.id] = max((sent_at[i] for i in d.trigger_event_ids), default=t)
+            case "answer":
+                a = msg["answer"]
+                if a.headline and a.detection_id not in out.first_text_ms:
+                    out.first_text_ms[a.detection_id] = (t - det_at[a.detection_id]) * 1000
+                if msg["final"]:
+                    out.answers.append(a)
+            case "error":
+                out.errors.append(msg["message"])
+
+    await run(
+        ReplaySource(fixture, speed="fast"),
+        detector or default_detector(),
+        answerer or default_answerer(),
+        emit,
+    )
+    return out

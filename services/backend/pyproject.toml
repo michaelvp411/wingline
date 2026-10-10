@@ -15,6 +15,7 @@ dependencies = [
     "tree-sitter-go>=0.25",
     "tree-sitter-typescript>=0.23",
     "uvicorn>=0.32",
+    "websockets>=13",  # uvicorn needs it to serve /ws
 ]
 
 [project.scripts]
