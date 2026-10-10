@@ -65,5 +65,10 @@ Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed 
 ## D13. Parallel task execution. Accepted
 - Michael, 2026-10-09: "one milestone at a time" became "tasks run in parallel when dependencies allow; gates still pass in order", to allow multi-agent building. Desktop builds are verified in CI rather than locally until Rust is installed on a dev machine.
 
+## D15. Seed corpus tooling: Python fetch script and TOML sources config. Proposed
+- Was: `seed/fetch_seed.sh` and `seed/sources.yaml` (TEST_PLAN §1).
+- Now: `seed/fetch_seed.py` (stdlib, run with `npm run seed`) and `seed/sources.toml` (read with stdlib `tomllib`). `SEED_LOCK` is TOML too.
+- Why: bash isn't on stock Windows, and TOML needs no PyYAML dependency.
+
 ## Unchanged from SPEC
 Tauri v2 (Rust capture + React/TS UI), Python 3.12 + FastAPI, tree-sitter chunking with sliding-window fallback, the hybrid retrieval design, the answer policy and verifier (SPEC §6), the latency budget, the data contracts' fields, the spikes in §12, and the STT choice between Deepgram and AssemblyAI made at spike S2.

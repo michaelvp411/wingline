@@ -1,0 +1,7 @@
+# Pinned seed corpus (TEST_PLAN §1). TOML. Change only by re-pinning from git:
+#   git ls-remote https://github.com/coder/coder 'refs/tags/<tag>^{}'
+#   git log -1 --format=%cI <sha>
+repo = "https://github.com/coder/coder"
+sha = "c3c6a672821e8ac2472c45f3be7a3c600aa8dae1"
+date = "2026-10-01T12:02:12+02:00"
+tag = "v2.38.0"
