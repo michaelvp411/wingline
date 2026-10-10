@@ -4,7 +4,7 @@ You are building Wingline: a self-hostable desktop console that listens to a tec
 
 ## Working rules
 
-- Work one milestone at a time, in order. A milestone is done only when its gate passes. Report the gate result (numbers, not adjectives) before starting the next one.
+- Tasks may run in parallel, including across milestones, whenever their dependencies allow (see tasks/plan.md and the GitHub issues). A milestone is done only when its gate passes, and gates are passed in order. Report each gate result (numbers, not adjectives) when it passes.
 - Run the spikes in SPEC section 12 before building on their assumptions, and record each result in docs/decisions.md.
 - Never write ground truth from memory. Every answerable fixture question cites exact evidence from the pinned seed corpus.
 - Never invent a citation, test result, or metric. If something wasn't measured, say so.
