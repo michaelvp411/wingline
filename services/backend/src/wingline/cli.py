@@ -21,13 +21,15 @@ from wingline.retrieval import DEFAULT_DB, search, store
 def index(config: Path, db_path: Path) -> None:
     sources = load_sources(config)
     chunks: list[Chunk] = []
-    print(f"{'source':<16}{'files':>8}{'chunks':>9}{'secrets':>9}{'parse-err':>10}{'seconds':>9}")
+    print(
+        f"{'source':<16}{'files':>8}{'chunks':>9}{'skipped':>9}{'redacted':>10}{'parse-err':>10}{'seconds':>9}"
+    )
     for s in sources:
         t0 = time.perf_counter()
         st = Stats()
         chunks.extend(ingest_source(s, nested_roots(s, sources), st))
         print(
-            f"{s.name:<16}{st.files:>8}{st.chunks:>9}{len(st.skipped_secret):>9}"
+            f"{s.name:<16}{st.files:>8}{st.chunks:>9}{len(st.skipped_secret):>9}{len(st.redacted):>10}"
             f"{len(st.parse_errors):>10}{time.perf_counter() - t0:>9.1f}"
         )
         for p in st.unreadable:

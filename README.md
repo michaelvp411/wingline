@@ -31,7 +31,7 @@ npm run dev
 
 Rust on Windows needs the MSVC toolchain (the "Desktop development with C++" build tools above). The app uses WebView2, which ships with Windows 10 (1803+) and 11; on older systems install the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-`npm run backend` starts only the backend; `npm run desktop` starts only the app. The window shows `backend: ok` once the backend answers on port 8765.
+`npm run backend` starts only the backend; `npm run desktop` starts only the app. The console shows a "Backend unreachable" chip until the backend answers on port 8765. Until the backend serves the console protocol (`/fixtures`, `/ws`), the console runs on built-in mock data and says "Mock data"; in a browser, `http://localhost:5173/?mock=1` (`npm run ui -w apps/desktop`) forces mock mode.
 
 Configuration comes from a `.env` file at the repo root: copy [.env.example](.env.example) to `.env` and fill it in. Put API keys there (for example `ANTHROPIC_API_KEY`), not in global or user environment variables, so they stay scoped to this project. `.env` is gitignored; never commit it. The backend, the CLI and the eval spikes load it at startup, and a variable already set in your shell wins over the file.
 
