@@ -2,13 +2,13 @@
 
 Wingline is AGPL-3.0-or-later. This file lists every third-party dependency in the lockfiles and whether its license is compatible.
 Every license below was read from package metadata (Python distribution metadata, `package-lock.json`, `cargo metadata`), not written from memory.
-Snapshot: 2026-10-10. Python updated for ingestion (#9), retrieval (#10) and the LLM adapters (#13); npm and Rust from the desktop skeleton (#5).
+Snapshot: 2026-10-10. Python updated for ingestion (#9), retrieval (#10), the LLM adapters (#13) and the WebSocket API (#16, websockets); npm and Rust from the desktop skeleton (#5).
 
 ## Summary
 
 | Ecosystem | Packages | Shipped / runtime | Dev or build-only | Needs review |
 |---|---|---|---|---|
-| Python (`services/backend/uv.lock`) | 56 | 51 | 7 (colorama and packaging are also runtime) | 0 |
+| Python (`services/backend/uv.lock`) | 57 | 52 | 7 (colorama and packaging are also runtime) | 0 |
 | npm (`package-lock.json`) | 59 | 3 | 56 | 0 |
 | Rust (`apps/desktop/src-tauri/Cargo.lock`, macOS + Windows targets) | 266 | 206 | 60 | 0 |
 
@@ -49,6 +49,7 @@ Runtime is the `uv tree --universal --no-dev` set. Licenses come from `License-E
 | tree-sitter-go | 0.25.0 | MIT | direct | runtime |
 | tree-sitter-typescript | 0.23.2 | MIT | direct | runtime |
 | uvicorn | 0.54.0 | BSD-3-Clause | direct | runtime |
+| websockets | 17.2 | BSD-3-Clause | direct | runtime |
 | annotated-doc | 0.0.5 | MIT | transitive | runtime |
 | annotated-types | 0.8.0 | MIT | transitive | runtime |
 | anyio | 4.15.1 | MIT | transitive | runtime |

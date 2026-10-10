@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from wingline.contracts import Answer, Citation, Detection, Timings
 from wingline.providers import LLM, provider
 from wingline.providers.llm_format import FORMAT_INSTRUCTIONS, fields, split_cite
+from wingline.retrieval import in_search_thread
 
 log = logging.getLogger(__name__)
 
@@ -188,9 +189,7 @@ class AnswerService:
         def ms(since: float) -> float:
             return round((time.perf_counter() - since) * 1000, 1)
 
-        # ponytail: search() is sync (0.2-0.3 s warm in the live check) and blocks the loop; run
-        # it in a worker thread with its own sqlite connection if replay at >1x speed stalls.
-        chunks = self._search(detection.question_text, 8)
+        chunks = await in_search_thread(self._search, detection.question_text, 8)
         retrieve_ms = ms(t0)
 
         d = _Draft()
