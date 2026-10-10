@@ -64,7 +64,7 @@ def test_anthropic_model_per_role_from_env(no_llm_env, monkeypatch) -> None:
     assert AnthropicLLM(role="answer").model == "claude-opus-5-5"
     assert AnthropicLLM(role="detect").model == "claude-haiku-5-5"
     assert AnthropicLLM(role="answer")._extra == {"output_config": {"effort": "low"}}  # opus
-    assert AnthropicLLM(role="detect")._extra == {"output_config": {"effort": "low"}}
+    assert AnthropicLLM(role="detect")._extra == {"thinking": {"type": "disabled"}}
     monkeypatch.setenv("WINGLINE_LLM_ANSWER_MODEL", "claude-sonnet-5-5")
     assert AnthropicLLM(role="answer")._extra == {"thinking": {"type": "between_tools"}}
 

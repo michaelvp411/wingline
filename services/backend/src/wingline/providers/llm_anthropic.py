@@ -16,8 +16,9 @@ DEFAULT_MODELS = {"detect": "claude-haiku-5-5", "answer": "claude-haiku-5-5"}  #
 # Thinking settings per S4 (D18). Answers: thinking off where the model allows it, since
 # adaptive thinking at effort low sometimes thinks first (Haiku TTFT p95 2.1s vs 0.7s off).
 # Haiku 5.5 takes "disabled"; Sonnet 5.5 rejects that and takes "between_tools"; Opus 5.5
-# can't turn thinking off, so it gets effort low. Detection: effort low, which measured
-# faster than "disabled" on the short detection prompt (p50 0.64s vs 0.91s total).
+# can't turn thinking off, so it gets effort low. Detection: thinking off too. S4's tiny
+# prompt measured effort low faster, but the real detector prompt (D20) makes effort low
+# think first (p50 0.83s vs 0.61s off), so both roles share the same setting.
 _NO_THINKING = {
     "claude-haiku-5-5": {"thinking": {"type": "disabled"}},
     "claude-sonnet-5-5": {"thinking": {"type": "between_tools"}},
@@ -38,8 +39,7 @@ class AnthropicLLM:
             )
         # One retry: a second failure is better shown as an error than waited out mid-call.
         self._client = anthropic.AsyncAnthropic(api_key=key, max_retries=1, http_client=http_client)
-        no_thinking = _NO_THINKING.get(self.model) if role == "answer" else None
-        self._extra = no_thinking or _LOW_EFFORT
+        self._extra = _NO_THINKING.get(self.model, _LOW_EFFORT)
 
     async def stream(self, *, system: str, prompt: str, max_tokens: int) -> AsyncIterator[str]:
         # ponytail: a refusal (stop_reason "refusal") just ends the stream early, and the
