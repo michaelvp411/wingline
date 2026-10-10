@@ -15,3 +15,6 @@ __pycache__/
 node_modules/
 target/
 dist/
+
+# Tauri-generated capability schemas
+apps/desktop/src-tauri/gen/

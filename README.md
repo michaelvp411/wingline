@@ -6,27 +6,36 @@ Status: early build (milestone M0). See [PRD.md](PRD.md), [SPEC.md](SPEC.md), [T
 
 ## Setup
 
-You need [Node.js](https://nodejs.org) 20+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). uv installs Python 3.12 for you.
+You need [Node.js](https://nodejs.org) 20+, [uv](https://docs.astral.sh/uv/getting-started/installation/) (it installs Python 3.12 for you), and, for the desktop app, [Rust](https://rustup.rs) plus the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 macOS:
 
 ```sh
 brew install node uv
-npm test        # lint + backend tests
-npm run dev     # backend on http://127.0.0.1:8765
+xcode-select --install                                          # Xcode Command Line Tools
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh  # Rust
+npm install
+npm test        # lint, typecheck, backend tests (no Rust needed)
+npm run dev     # backend on http://127.0.0.1:8765 plus the desktop app
 ```
 
 Windows (PowerShell):
 
 ```powershell
-winget install OpenJS.NodeJS.LTS astral-sh.uv
+winget install OpenJS.NodeJS.LTS astral-sh.uv Rustlang.Rustup
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+npm install
 npm test
 npm run dev
 ```
 
+Rust on Windows needs the MSVC toolchain (the "Desktop development with C++" build tools above). The app uses WebView2, which ships with Windows 10 (1803+) and 11; on older systems install the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+`npm run backend` starts only the backend; `npm run desktop` starts only the app. The window shows `backend: ok` once the backend answers on port 8765.
+
 Configuration comes from environment variables; see [.env.example](.env.example). Never commit keys.
 
-WSL note: the backend and tests run fine inside WSL, but the desktop app (Tauri) must be built and run from native Windows or macOS.
+WSL note: the backend and `npm test` run fine inside WSL, but the desktop app (Tauri) must be built and run from native Windows or macOS, not WSL.
 
 ## Data egress (v1)
 
