@@ -27,6 +27,7 @@ exclude = [
     "*_test.go",
     "*/testdata/*",
     "*/fixtures/*",
+    "*/__fixtures__/*",
     "*mock/*",
     "*test/*",
     "*testutil/*",
