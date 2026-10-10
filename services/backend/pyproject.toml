@@ -6,9 +6,11 @@ license = "AGPL-3.0-or-later"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
+    "fastembed>=0.9.0",
     "pydantic>=2.9",
     # ponytail: <0.26 because 0.26.0 segfaults on real corpus files (D16); lift the cap
     # when a newer release indexes the whole seed corpus cleanly.
+    "sqlite-vec>=0.1.9",
     "tree-sitter>=0.25.2,<0.26",
     "tree-sitter-go>=0.25",
     "tree-sitter-typescript>=0.23",
@@ -25,6 +27,11 @@ dev = [
     "pytest>=8",
     "ruff>=0.8",
 ]
+
+[tool.uv]
+# sqlite-vec needs sqlite3 extension loading, which uv's managed Pythons have and some
+# system Pythons (the GitHub macOS runner's /usr/local/bin/python3.12) don't.
+python-preference = "only-managed"
 
 [build-system]
 requires = ["hatchling"]

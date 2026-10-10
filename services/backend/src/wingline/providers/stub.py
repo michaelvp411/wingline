@@ -45,7 +45,11 @@ class StubLLM:
 class StubEmbedding:
     """Unit vectors derived from a hash: equal texts embed equally, nothing more."""
 
+    name = "stub"
     dim = 8
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed([text])[0]
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         out = []

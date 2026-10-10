@@ -2,13 +2,13 @@
 
 Wingline is AGPL-3.0-or-later. This file lists every third-party dependency in the lockfiles and whether its license is compatible.
 Every license below was read from package metadata (Python distribution metadata, `package-lock.json`, `cargo metadata`), not written from memory.
-Snapshot: 2026-10-09, lockfiles on branch `m0/desktop-skeleton` (PR #27).
+Snapshot: 2026-10-10. Python updated for ingestion (#9) and retrieval (#10); npm and Rust from the desktop skeleton (#5).
 
 ## Summary
 
 | Ecosystem | Packages | Shipped / runtime | Dev or build-only | Needs review |
 |---|---|---|---|---|
-| Python (`services/backend/uv.lock`) | 25 | 14 | 11 | 0 |
+| Python (`services/backend/uv.lock`) | 54 | 43 | 11 | 0 |
 | npm (`package-lock.json`) | 59 | 3 | 56 | 0 |
 | Rust (`apps/desktop/src-tauri/Cargo.lock`, macOS + Windows targets) | 266 | 206 | 60 | 0 |
 
@@ -18,6 +18,7 @@ Notes (compatible, no action needed):
 - **`A OR B` expressions:** Wingline relies on the MIT option wherever MIT is offered (Apache-2.0 also works with AGPL-3.0, so either option is fine). For `Apache-2.0 OR BSD-2-Clause` (packaging) we rely on BSD-2-Clause.
 - **MPL-2.0** (file-level copyleft, explicitly compatible with GPL/AGPL via MPL §3.3). npm: lightningcss is a Vite build tool, not shipped. Rust: cssparser, selectors, dtoa-short and option-ext are compiled into the desktop app (pulled in by Tauri). We don't modify them. If we ever do, the modified files stay MPL-2.0 and their source must be published.
 - **`AND` expressions** (`(MIT OR Apache-2.0) AND Unicode-3.0`, `Apache-2.0 AND MIT`, `BSD-3-Clause AND MIT`): all parts are permissive, so we meet both.
+- **MPL-2.0 Python runtime packages**: certifi (CA bundle) and tqdm (`MPL-2.0 AND MIT`), pulled in by fastembed/huggingface-hub. Unmodified, so nothing to do.
 - **PSF-2.0** (typing-extensions): permissive. The FSF lists the Python license as GPL-compatible.
 - **colorama** (Windows-only dev dependency of pytest): its metadata gives only the classifier `OSI Approved :: BSD License` with no variant. Every BSD variant is compatible, and it's dev-only.
 - **Non-crate runtime pieces:** the desktop app uses the OS webview (WKWebView on macOS, WebView2 on Windows). These are system components, not bundled dependencies.
@@ -26,6 +27,12 @@ Notes (compatible, no action needed):
 
 None. Nothing is GPL-2.0-only, SSPL, BUSL, Commons Clause, proprietary, `UNKNOWN`, or missing a license.
 
+## Models (downloaded at first use, never committed)
+
+| Model | Used for | License |
+|---|---|---|
+| snowflake/snowflake-arctic-embed-xs (Hugging Face `Snowflake/snowflake-arctic-embed-xs`, `onnx/model.onnx`) | local embeddings (D17) | Apache-2.0 (stated in the model card's License section; the card's metadata has no license field) |
+
 ## Python
 
 Runtime is the `uv tree --universal --no-dev` set. Licenses come from `License-Expression` unless marked: (L) = the `License` field, (C) = a trove classifier only, (P) = PyPI JSON metadata for a package that doesn't install on Linux.
@@ -33,19 +40,48 @@ Runtime is the `uv tree --universal --no-dev` set. Licenses come from `License-E
 | Package | Version | License | Direct / transitive | Runtime / dev |
 |---|---|---|---|---|
 | fastapi | 0.143.0 | MIT | direct | runtime |
+| fastembed | 0.9.0 | Apache-2.0 | direct | runtime |
 | pydantic | 2.14.0 | MIT | direct | runtime |
+| sqlite-vec | 0.1.9 | MIT OR Apache-2.0 | direct | runtime |
+| tree-sitter | 0.25.2 | MIT | direct | runtime |
+| tree-sitter-go | 0.25.0 | MIT | direct | runtime |
+| tree-sitter-typescript | 0.23.2 | MIT | direct | runtime |
 | uvicorn | 0.54.0 | BSD-3-Clause | direct | runtime |
 | annotated-doc | 0.0.5 | MIT | transitive | runtime |
 | annotated-types | 0.8.0 | MIT | transitive | runtime |
 | anyio | 4.15.1 | MIT | transitive | runtime |
+| certifi | 2026.7.22 | MPL-2.0 | transitive | runtime |
+| charset-normalizer | 3.5.2 | MIT | transitive | runtime |
 | click | 8.5.0 | BSD-3-Clause | transitive | runtime |
-| h11 | 0.16.0 | MIT (L) | transitive | runtime |
+| colorama | 0.4.6 | BSD (C, P; Windows only, via click/loguru/tqdm) | transitive | runtime |
+| filelock | 4.1.0 | MIT | transitive | runtime |
+| flatbuffers | 25.12.19 | Apache-2.0 | transitive | runtime |
+| fsspec | 2026.9.0 | BSD-3-Clause | transitive | runtime |
+| h11 | 0.16.0 | MIT | transitive | runtime |
+| hf-xet | 1.7.0 | Apache-2.0 | transitive | runtime |
+| httpcore | 1.0.9 | BSD-3-Clause | transitive | runtime |
+| httpx | 0.28.1 | BSD-3-Clause | transitive | runtime |
+| huggingface-hub | 1.33.0 | Apache-2.0 | transitive | runtime |
 | idna | 3.20 | BSD-3-Clause | transitive | runtime |
-| opentelemetry-api | 1.45.1 | Apache-2.0 | transitive | runtime |
+| loguru | 0.7.3 | MIT | transitive | runtime |
+| mmh3 | 5.3.1 | MIT | transitive | runtime |
+| numpy | 2.5.3 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | transitive | runtime |
+| onnxruntime | 1.31.0 | MIT | transitive | runtime |
+| opentelemetry-api | 1.45.1 | Apache-2.0 (API only, via fastapi; no SDK or exporter is installed, so nothing is sent) | transitive | runtime |
+| packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | transitive | runtime |
+| pillow | 12.3.0 | MIT-CMU | transitive | runtime |
+| protobuf | 7.36.2 | BSD-3-Clause | transitive | runtime |
+| py-rust-stemmers | 0.1.8 | MIT (bundled LICENSE) | transitive | runtime |
 | pydantic-core | 2.50.0 | MIT | transitive | runtime |
+| pyyaml | 6.0.3 | MIT | transitive | runtime |
+| requests | 2.34.2 | Apache-2.0 | transitive | runtime |
 | starlette | 1.7.0 | BSD-3-Clause | transitive | runtime |
+| tokenizers | 0.23.3 | Apache-2.0 | transitive | runtime |
+| tqdm | 4.70.1 | MPL-2.0 AND MIT | transitive | runtime |
 | typing-extensions | 4.16.0 | PSF-2.0 | transitive | runtime |
 | typing-inspection | 0.4.4 | MIT | transitive | runtime |
+| urllib3 | 2.8.0 | MIT | transitive | runtime |
+| win32-setctime | 1.2.0 | MIT (P; Windows only, via loguru) | transitive | runtime |
 | httpx2 | 2.13.1 | BSD-3-Clause | direct | dev |
 | pytest | 9.1.1 | MIT | direct | dev |
 | ruff | 0.17.0 | MIT | direct | dev |

@@ -4,8 +4,8 @@
 A sources.toml lists [[sources]] tables with name, path (relative to the toml), kind
 ("repo" or "docs"), and include/exclude fnmatch globs matched against each file's path
 relative to the source root ("*" also matches "/"). Storage and embeddings are not
-here: ingest() yields Chunk records and `wingline index` writes them to JSONL (#10
-reads that file).
+here: ingest_source() yields Chunk records and `wingline index` hands them to the
+store (wingline.retrieval.store).
 """
 
 import hashlib

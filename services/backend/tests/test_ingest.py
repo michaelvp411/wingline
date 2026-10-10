@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-import json
 import re
 import subprocess
 from pathlib import Path
@@ -8,6 +7,7 @@ from wingline.cli import main as cli
 from wingline.ingest import Stats, ingest_source, load_sources, nested_roots
 from wingline.ingest.chunking import MAX_CHARS, chunk_code, chunk_markdown
 from wingline.ingest.secrets import secret_reason
+from wingline.retrieval import _open, store
 
 GO = """\
 // Copyright header.
@@ -261,15 +261,24 @@ def test_ingest_sources(tmp_path: Path) -> None:
     assert len({c.id for c in code + docs}) == len(code + docs)
 
 
-def test_cli_writes_jsonl(tmp_path: Path, capsys) -> None:
+def test_cli_index_and_search(tmp_path: Path, capsys, monkeypatch) -> None:
     make_repo(tmp_path)
-    out = tmp_path / "data" / "chunks.jsonl"
-    cli(["index", str(tmp_path / "sources.toml"), "--out", str(out)])
-    rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
-    assert rows and {r["source"] for r in rows} == {"corp", "corp-docs"}
-    assert set(rows[0]) == {
-        "id", "source", "path", "language", "symbol", "heading_path", "sha",
-        "start_line", "end_line", "text", "uri",
-    }  # fmt: skip
+    db_path = tmp_path / "data" / "wingline.db"
+    monkeypatch.setenv("WINGLINE_EMBEDDING", "stub")
+    monkeypatch.setenv("WINGLINE_DB", str(db_path))
+    _open.cache_clear()
+    cli(["index", str(tmp_path / "sources.toml")])
     printed = capsys.readouterr().out
     assert re.search(r"corp\s+3\s+\d+\s+1\s+0", printed)
+    db = store.connect(db_path)
+    assert {s for s, _, _ in store.index_as_of(db)} == {"corp", "corp-docs"}
+    n = db.execute("SELECT count(*) FROM chunks").fetchone()[0]
+    assert n > 0 and f"{n} chunks embedded" in printed
+
+    cli(["index", str(tmp_path / "sources.toml")])  # unchanged corpus: nothing re-embedded
+    assert f"0 chunks embedded, {n} unchanged, 0 removed" in capsys.readouterr().out
+
+    cli(["search", "how do I install it?"])
+    hits = capsys.readouterr().out.splitlines()
+    assert 0 < len(hits) <= 8 and re.match(r"\d\.\d{4}  corp(-docs)?:\S+:\d+-\d+", hits[0])
+    _open.cache_clear()
