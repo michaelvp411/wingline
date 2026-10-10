@@ -29,8 +29,6 @@ _LOW_EFFORT = {"output_config": {"effort": "low"}}
 
 class AnthropicLLM:
     def __init__(self, role: str = "answer", http_client=None) -> None:
-        if role not in DEFAULT_MODELS:
-            raise ValueError(f"role {role!r}; choose one of {sorted(DEFAULT_MODELS)}")
         self.model = os.environ.get(f"WINGLINE_LLM_{role.upper()}_MODEL", DEFAULT_MODELS[role])
         key = os.environ.get("ANTHROPIC_API_KEY")
         if not key:
@@ -44,6 +42,9 @@ class AnthropicLLM:
         self._extra = no_thinking or _LOW_EFFORT
 
     async def stream(self, *, system: str, prompt: str, max_tokens: int) -> AsyncIterator[str]:
+        # ponytail: a refusal (stop_reason "refusal") just ends the stream early, and the
+        # answer service abstains on the missing citations; no server-side fallback model.
+        # Add `fallbacks` if refusals ever show up in eval or call logs.
         async with self._client.messages.stream(
             model=self.model,
             max_tokens=max_tokens,

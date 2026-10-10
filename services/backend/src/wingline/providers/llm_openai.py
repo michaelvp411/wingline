@@ -15,13 +15,10 @@ from collections.abc import AsyncIterator
 import httpx2
 
 DEFAULT_BASE_URL = "http://localhost:11434/v1"
-ROLES = ("detect", "answer")
 
 
 class OpenAICompatLLM:
     def __init__(self, role: str = "answer", transport=None) -> None:
-        if role not in ROLES:
-            raise ValueError(f"role {role!r}; choose one of {list(ROLES)}")
         var = f"WINGLINE_LLM_{role.upper()}_MODEL"
         self.model = os.environ.get(var, "")
         if not self.model:
@@ -44,6 +41,8 @@ class OpenAICompatLLM:
             "max_tokens": max_tokens,
             "stream": True,
         }
+        # ponytail: a new client (and connection) per call; fine for a localhost server.
+        # Keep one client on the instance if a remote endpoint's TLS setup shows in timings.
         async with (
             httpx2.AsyncClient(transport=self._transport, timeout=self._timeout) as client,
             client.stream("POST", self._url, json=body, headers=self._headers) as r,

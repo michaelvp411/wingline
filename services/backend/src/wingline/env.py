@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 
 REPO_ENV = Path(__file__).resolve().parents[4] / ".env"
+# ponytail: repo-root .env for the dev checkout; the packaged app (M5) needs a per-user
+# config dir or the OS keychain instead.
 
 
 def load_env(path: Path = REPO_ENV) -> None:
