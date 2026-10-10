@@ -136,6 +136,20 @@ def test_answers_run_concurrently() -> None:
     assert len(r.answers) == 2 and time.perf_counter() - t0 < 0.55
 
 
+def test_detector_flushed_at_end_of_source() -> None:
+    class Holding(pipeline.StubDetector):
+        async def detect(self, event):
+            self.held = await super().detect(event) or getattr(self, "held", [])
+            return []
+
+        async def flush(self):
+            return self.held
+
+    r = asyncio.run(pipeline.replay_fixture(tiny(), detector=Holding()))
+    assert [d.question_text for d in r.detections] == ["What about audit logs?"]
+    assert len(r.answers) == 1
+
+
 def test_stub_answerer_lists_closest_sources(monkeypatch, tmp_path) -> None:
     db = tmp_path / "x.db"
     db.touch()

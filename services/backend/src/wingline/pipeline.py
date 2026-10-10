@@ -166,19 +166,26 @@ async def run(source: TranscriptSource, detector: Detector, answerer: Answerer, 
 
     async with asyncio.TaskGroup() as tg:
 
+        async def handle(call, what: str) -> None:
+            t0 = time.perf_counter()
+            try:
+                found = await call
+            except Exception as e:
+                log.exception("detector failed on %s", what)
+                emit({"type": "error", "message": f"detection failed on {what}: {e}"})
+                return
+            ms = (time.perf_counter() - t0) * 1000
+            for d in found:
+                emit({"type": "detection", "detection": d})
+                tg.create_task(answer(answerer, d, ms, emit))
+
         async def detect_loop() -> None:
             while (ev := await finals.get()) is not None:
-                t0 = time.perf_counter()
-                try:
-                    found = await detector.detect(ev)
-                except Exception as e:
-                    log.exception("detector failed on %s", ev.id)
-                    emit({"type": "error", "message": f"detection failed on {ev.id}: {e}"})
-                    continue
-                ms = (time.perf_counter() - t0) * 1000
-                for d in found:
-                    emit({"type": "detection", "detection": d})
-                    tg.create_task(answer(answerer, d, ms, emit))
+                await handle(detector.detect(ev), ev.id)
+            # A detector may hold an unfinished turn (#14); release it when the source ends.
+            # On stop the whole run is cancelled, so there's nothing to flush into.
+            if flush := getattr(detector, "flush", None):
+                await handle(flush(), "flush at end of source")
 
         tg.create_task(detect_loop())
         async for ev in source.events():
