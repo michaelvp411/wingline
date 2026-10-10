@@ -44,7 +44,9 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
 );
 """
 
-COLUMNS = ("id", "source", "path", "start_line", "end_line", "uri", "symbol", "heading_path")
+COLUMNS = (
+    "id", "source", "path", "start_line", "end_line", "uri", "symbol", "heading_path", "text"
+)  # fmt: skip
 
 
 def connect(path: Path | str) -> sqlite3.Connection:

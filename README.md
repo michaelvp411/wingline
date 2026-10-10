@@ -33,7 +33,9 @@ Rust on Windows needs the MSVC toolchain (the "Desktop development with C++" bui
 
 `npm run backend` starts only the backend; `npm run desktop` starts only the app. The console shows a "Backend unreachable" chip until the backend answers on port 8765. Until the backend serves the console protocol (`/fixtures`, `/ws`), the console runs on built-in mock data and says "Mock data"; in a browser, `http://localhost:5173/?mock=1` (`npm run ui -w apps/desktop`) forces mock mode.
 
-Configuration comes from environment variables; see [.env.example](.env.example). Never commit keys.
+To test answers from a terminal (needs an index and `WINGLINE_LLM=anthropic` with a key in `.env`): `npm run ask -- "Does Coder support OIDC single sign-on?"` prints the headline as it streams, then bullets, verified citations, confidence, and per-stage timings.
+
+Configuration comes from a `.env` file at the repo root: copy [.env.example](.env.example) to `.env` and fill it in. Put API keys there (for example `ANTHROPIC_API_KEY`), not in global or user environment variables, so they stay scoped to this project. `.env` is gitignored; never commit it. The backend, the CLI and the eval spikes load it at startup, and a variable already set in your shell wins over the file.
 
 WSL note: the backend and `npm test` run fine inside WSL, but the desktop app (Tauri) must be built and run from native Windows or macOS, not WSL.
 

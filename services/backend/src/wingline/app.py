@@ -24,6 +24,8 @@ from pydantic_core import to_jsonable_python
 from wingline import pipeline
 from wingline.sources.replay import Fixture, ReplaySource
 
+from wingline.env import load_env
+
 HOST = "127.0.0.1"
 REPO = Path(__file__).resolve().parents[4]
 log = logging.getLogger(__name__)
@@ -235,4 +237,5 @@ async def ws(socket: WebSocket) -> None:
 
 
 def main() -> None:
+    load_env()
     uvicorn.run(app, host=HOST, port=int(os.environ.get("WINGLINE_PORT", "8765")))

@@ -15,6 +15,7 @@
     "test": "npm run lint && npm run typecheck && npm test -w apps/desktop && uv run --directory services/backend pytest -q",
     "index": "uv run --directory services/backend wingline index ../../seed/sources.toml",
     "search": "uv run --directory services/backend wingline search",
+    "ask": "uv run --directory services/backend wingline ask",
     "seed": "uv run --directory services/backend python ../../seed/fetch_seed.py"
   },
   "devDependencies": {
