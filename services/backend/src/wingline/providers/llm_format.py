@@ -10,7 +10,7 @@ dropped, which at worst costs a citation, and zero valid citations already means
 
 from collections.abc import AsyncIterator
 
-FIELDS = ("HEADLINE", "BULLET", "CITE", "EVIDENCE", "FOLLOWUP")
+FIELDS = ("HEADLINE", "BULLET", "CITE", "EVIDENCE", "CONFLICT", "FOLLOWUP")
 
 # Paste into the answer system prompt. The answer service owns the rest of the prompt.
 FORMAT_INSTRUCTIONS = """\
@@ -19,8 +19,10 @@ HEADLINE: the direct answer in one or two short sentences
 EVIDENCE: strong, partial, weak, or none (how well the chunks support the headline)
 BULLET: one short supporting sentence (0 to 3 BULLET lines)
 CITE: <chunk_id> | <exact quote of at most 15 words, copied character for character from that chunk>
+CONFLICT: only if chunks disagree on the answer: what they disagree on, in one sentence
 FOLLOWUP: optional: one short discovery question the sales engineer could ask next
-Give 1 to 3 CITE lines, one per chunk you relied on. Write nothing after the last line."""
+Give 1 to 3 CITE lines, one per chunk you relied on; on a CONFLICT, cite both sides.
+Write nothing after the last line."""
 
 
 def parse_line(line: str) -> tuple[str, str] | None:

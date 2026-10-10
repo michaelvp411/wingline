@@ -95,8 +95,8 @@ def _open() -> tuple[sqlite3.Connection, Embedding]:
 def search(question: str, k: int = 8) -> list[dict]:
     """Top k chunks for a question from the index at WINGLINE_DB (default data/wingline.db).
 
-    Each dict: id, source, path, start_line, end_line, uri, symbol, heading_path, score
-    (RRF, higher is better).
+    Each dict: id, source, path, start_line, end_line, uri, symbol, heading_path, text,
+    score (RRF, higher is better).
     """
     db, emb = _open()
     return hybrid(db, emb, question, k)

@@ -104,13 +104,14 @@ Direct runtime counts: MIT 6, BSD-3-Clause 2, Apache-2.0 1, MIT OR Apache-2.0 1.
 
 ## npm
 
-Only `react`, `react-dom` and `scheduler` end up in the app bundle. Everything else is a dev or build tool (`"dev": true` in the lockfile). Platform-specific binaries (`@rolldown/binding-*`, `@tauri-apps/cli-*`, `lightningcss-*`, `fsevents`) are optional packages, and npm installs only the one that matches the host.
+Only `react`, `react-dom`, `scheduler` and `@tauri-apps/api` end up in the app bundle. Everything else is a dev or build tool (`"dev": true` in the lockfile). Platform-specific binaries (`@rolldown/binding-*`, `@tauri-apps/cli-*`, `lightningcss-*`, `fsevents`) are optional packages, and npm installs only the one that matches the host.
 
 | Package | Version | License | Direct / transitive | Shipped / dev |
 |---|---|---|---|---|
 | react | 19.3.0 | MIT | direct | shipped |
 | react-dom | 19.3.0 | MIT | direct | shipped |
 | scheduler | 0.28.0 | MIT | transitive | shipped |
+| @tauri-apps/api | 2.12.2 | Apache-2.0 OR MIT | direct | shipped (console UI #17: always-on-top window call) |
 | @tauri-apps/cli | 2.12.1 | Apache-2.0 OR MIT | direct | dev |
 | @types/react | 19.3.0 | MIT | direct | dev |
 | @types/react-dom | 19.3.0 | MIT | direct | dev |
@@ -125,7 +126,7 @@ Transitive dev/build packages, grouped by license:
 - **BSD-3-Clause** (1): source-map-js 1.2.2.
 - **ISC** (1): picocolors 1.1.1.
 
-npm counts: MIT 31 (3 shipped), Apache-2.0 OR MIT 12, MPL-2.0 12, Apache-2.0 2, BSD-3-Clause 1, ISC 1.
+npm counts: MIT 31 (3 shipped), Apache-2.0 OR MIT 13 (1 shipped), MPL-2.0 12, Apache-2.0 2, BSD-3-Clause 1, ISC 1.
 
 ## Rust
 

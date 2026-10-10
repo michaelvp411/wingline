@@ -6,9 +6,11 @@
     "dev": "tauri dev",
     "build": "tauri build",
     "ui": "vite",
-    "ui:build": "vite build"
+    "ui:build": "vite build",
+    "test": "node --experimental-strip-types --test test/model.test.ts"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.12.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

@@ -54,10 +54,11 @@ What gets chunked how:
 
 Chunks are capped at about 1,500 characters (a single longer line stays whole).
 
-Files that look like they hold a secret (private keys, cloud or GitHub tokens,
-`.env` files, `api_key = "<random string>"` assignments) are skipped whole and named in a
-warning. If one is a false positive, the warning tells you which file; it stays out of
-the index until the literal is removed or the file is excluded on purpose.
+Secrets never reach the index. Files named like secrets (`.env`, `*.pem`, key files) are
+skipped whole. In any other file, credential-looking values (private key blocks, cloud,
+GitHub, or Slack tokens, `api_key = "<random string>"` assignments) are replaced with
+`[REDACTED]` and the rest of the file is indexed; each such file is named in a warning and
+counted in the `redacted` column.
 
 ## 3. Run it
 

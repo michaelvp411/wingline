@@ -19,7 +19,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 
 from wingline.ingest.chunking import Piece, chunk_code, chunk_markdown, language_of
-from wingline.ingest.secrets import secret_reason
+from wingline.ingest.secrets import redact, secret_file
 
 log = logging.getLogger("wingline.ingest")
 
@@ -53,6 +53,7 @@ class Stats:
     files: int = 0
     chunks: int = 0
     skipped_secret: list[str] = field(default_factory=list)
+    redacted: list[str] = field(default_factory=list)
     parse_errors: list[str] = field(default_factory=list)  # chunked anyway, see chunk_code
     unreadable: list[str] = field(default_factory=list)  # not UTF-8
 
@@ -122,12 +123,14 @@ def ingest_source(source: Source, skip_roots: list[Path], stats: Stats) -> Itera
         except UnicodeDecodeError:
             stats.unreadable.append(path)
             continue
-        if reason := secret_reason(path, text):
-            log.warning(
-                "skipped %s/%s: looks like it holds a secret (%s)", source.name, path, reason
-            )
+        if secret_file(path):
+            log.warning("skipped %s/%s: secret file", source.name, path)
             stats.skipped_secret.append(path)
             continue
+        text, reasons = redact(text)
+        if reasons:
+            log.warning("redacted %s/%s: %s", source.name, path, ", ".join(sorted(set(reasons))))
+            stats.redacted.append(path)
         lang = language_of(path)
         if lang == "markdown":
             pieces = chunk_markdown(text)
