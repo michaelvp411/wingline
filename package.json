@@ -4,7 +4,12 @@
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "dev": "uv run --directory services/backend wingline-backend",
+    "schema": "uv run --directory services/backend python -m wingline.contracts ../../schema",
+    "typecheck": "tsc --noEmit --strict apps/desktop/src/contracts.ts",
     "lint": "uv run --directory services/backend ruff check . && uv run --directory services/backend ruff format --check .",
-    "test": "npm run lint && uv run --directory services/backend pytest -q"
+    "test": "npm run lint && npm run typecheck && uv run --directory services/backend pytest -q"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
   }
 }

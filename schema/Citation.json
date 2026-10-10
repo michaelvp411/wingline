@@ -1,0 +1,30 @@
+{
+  "properties": {
+    "chunk_id": {
+      "title": "Chunk Id",
+      "type": "string"
+    },
+    "uri": {
+      "title": "Uri",
+      "type": "string"
+    },
+    "quote": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Quote"
+    }
+  },
+  "required": [
+    "chunk_id",
+    "uri"
+  ],
+  "title": "Citation",
+  "type": "object"
+}

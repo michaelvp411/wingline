@@ -1,0 +1,41 @@
+{
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "trigger_event_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Trigger Event Ids",
+      "type": "array"
+    },
+    "kind": {
+      "enum": [
+        "technical_question",
+        "buying_signal",
+        "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "question_text": {
+      "title": "Question Text",
+      "type": "string"
+    },
+    "detected_at": {
+      "title": "Detected At",
+      "type": "number"
+    }
+  },
+  "required": [
+    "id",
+    "trigger_event_ids",
+    "kind",
+    "question_text",
+    "detected_at"
+  ],
+  "title": "Detection",
+  "type": "object"
+}

@@ -1,0 +1,45 @@
+{
+  "properties": {
+    "stt_final_ms": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stt Final Ms"
+    },
+    "detect_ms": {
+      "title": "Detect Ms",
+      "type": "number"
+    },
+    "retrieve_ms": {
+      "title": "Retrieve Ms",
+      "type": "number"
+    },
+    "llm_first_token_ms": {
+      "title": "Llm First Token Ms",
+      "type": "number"
+    },
+    "llm_total_ms": {
+      "title": "Llm Total Ms",
+      "type": "number"
+    },
+    "total_ms": {
+      "title": "Total Ms",
+      "type": "number"
+    }
+  },
+  "required": [
+    "detect_ms",
+    "retrieve_ms",
+    "llm_first_token_ms",
+    "llm_total_ms",
+    "total_ms"
+  ],
+  "title": "Timings",
+  "type": "object"
+}
