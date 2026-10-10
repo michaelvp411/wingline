@@ -2,10 +2,15 @@
   "name": "wingline",
   "private": true,
   "license": "AGPL-3.0-or-later",
+  "workspaces": [
+    "apps/desktop"
+  ],
   "scripts": {
-    "dev": "uv run --directory services/backend wingline-backend",
+    "dev": "node scripts/dev.mjs",
+    "backend": "uv run --directory services/backend wingline-backend",
+    "desktop": "npm run dev -w apps/desktop",
     "schema": "uv run --directory services/backend python -m wingline.contracts ../../schema",
-    "typecheck": "tsc --noEmit --strict apps/desktop/src/contracts.ts",
+    "typecheck": "tsc -p apps/desktop",
     "lint": "uv run --directory services/backend ruff check . && uv run --directory services/backend ruff format --check .",
     "test": "npm run lint && npm run typecheck && uv run --directory services/backend pytest -q",
     "index": "uv run --directory services/backend wingline index ../../seed/sources.toml --out ../../data/chunks.jsonl",

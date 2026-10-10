@@ -23,3 +23,22 @@ jobs:
           enable-cache: true
       - run: npm ci
       - run: npm test
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: npm ci
+      # ponytail: debug build, no installers, keeps CI fast; build signed release bundles at M5.
+      - run: npm run build -w apps/desktop -- --debug --no-bundle
