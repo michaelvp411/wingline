@@ -13,6 +13,9 @@ from typing import Protocol
 from wingline.contracts import TranscriptEvent
 
 SAMPLE_RATE = 16_000  # audio frames are 16 kHz mono signed 16-bit little-endian PCM
+VOICE_RMS = 300  # ~-41 dBFS: a 20-100 ms frame louder than this counts as speech
+# ponytail: fixed energy threshold, fine for clean call audio and TTS; switch to an
+# adaptive noise floor or a VAD model if a noisy mic never reads as quiet.
 
 
 @dataclass(frozen=True)
@@ -20,6 +23,14 @@ class AudioFrame:
     speaker: str  # "me" (mic) or "them" (system audio)
     t: float  # seconds from call start, at the frame's first sample
     pcm: bytes
+
+
+def voiced(pcm: bytes) -> bool:
+    """Is this frame of 16-bit PCM loud enough to be speech? (energy VAD, VOICE_RMS)"""
+    import numpy as np
+
+    x = np.frombuffer(pcm[: len(pcm) // 2 * 2], "<i2").astype(np.float32)
+    return x.size > 0 and float(np.sqrt(np.mean(x * x))) > VOICE_RMS
 
 
 class TranscriptSource(Protocol):
@@ -48,10 +59,10 @@ class Embedding(Protocol):
 
 
 def _registry() -> dict[str, dict[str, type]]:
-    from wingline.providers import llm_anthropic, llm_openai, local, stub
+    from wingline.providers import llm_anthropic, llm_openai, local, stt_openai, stub
 
     return {
-        "stt": {"stub": stub.StubSTT},
+        "stt": {"stub": stub.StubSTT, "openai": stt_openai.OpenAISTT},
         "llm": {
             "stub": stub.StubLLM,
             "anthropic": llm_anthropic.AnthropicLLM,
