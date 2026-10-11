@@ -22,3 +22,6 @@ apps/desktop/src-tauri/gen/
 
 # Capture dev-check output (never commit audio)
 *.wav
+
+# Eval runs (eval/reports/<timestamp>/); human_review.md stays tracked
+eval/reports/*/

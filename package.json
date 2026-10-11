@@ -16,6 +16,8 @@
     "index": "uv run --directory services/backend wingline index ../../seed/sources.toml",
     "search": "uv run --directory services/backend wingline search",
     "ask": "uv run --directory services/backend wingline ask",
+    "eval": "uv run --directory services/backend python ../../eval/run.py",
+    "eval-smoke": "uv run --directory services/backend python ../../eval/run.py --smoke",
     "seed": "uv run --directory services/backend python ../../seed/fetch_seed.py"
   },
   "devDependencies": {

@@ -15,7 +15,7 @@ import httpx2
 import pytest
 
 from wingline.env import load_env
-from wingline.providers import provider
+from wingline.providers import llm_anthropic, provider
 from wingline.providers.llm_anthropic import AnthropicLLM
 from wingline.providers.llm_format import fields, parse_line, split_cite
 from wingline.providers.llm_openai import OpenAICompatLLM
@@ -49,9 +49,11 @@ def test_anthropic_streams_recorded_response(no_llm_env, monkeypatch) -> None:
     body = (FIXTURES / "anthropic_stream.sse").read_bytes()
     client = anthropic.DefaultAsyncHttpxClient(transport=_sse_transport(body, seen))
     llm = AnthropicLLM(role="answer", http_client=client)
+    before = llm_anthropic.USAGE["claude-haiku-5-5", "output"]
     pieces = asyncio.run(_collect(llm.stream(system="s", prompt="p", max_tokens=50)))
     text = "".join(pieces)
     assert len(pieces) > 1
+    assert llm_anthropic.USAGE["claude-haiku-5-5", "output"] > before  # the eval's cost line
     assert text.startswith("HEADLINE:")
     sent = json.loads(seen[0].content)
     assert sent["model"] == "claude-haiku-5-5" and sent["stream"] is True

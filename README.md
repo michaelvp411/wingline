@@ -35,6 +35,8 @@ Rust on Windows needs the MSVC toolchain (the "Desktop development with C++" bui
 
 To test answers from a terminal (needs an index and `WINGLINE_LLM=anthropic` with a key in `.env`): `npm run ask -- "Does Coder support OIDC single sign-on?"` prints the headline as it streams, then bullets, verified citations, confidence, and per-stage timings.
 
+To measure quality (TEST_PLAN §4): `npm run eval` replays every fixture in `eval/fixtures` through the real detector and answer service, grades with an LLM judge, and writes `eval/reports/<timestamp>/report.md` and `results.json` (needs the index and `WINGLINE_LLM=anthropic` with a key). `npm run eval-smoke` replays one fixture; without an LLM configured it uses stubs and needs no key. Flags: `npm run eval -- --help`.
+
 Configuration comes from a `.env` file at the repo root: copy [.env.example](.env.example) to `.env` and fill it in. Put API keys there (for example `ANTHROPIC_API_KEY`), not in global or user environment variables, so they stay scoped to this project. `.env` is gitignored; never commit it. The backend, the CLI and the eval spikes load it at startup, and a variable already set in your shell wins over the file.
 
 WSL note: the backend and `npm test` run fine inside WSL, but the desktop app (Tauri) must be built and run from native Windows or macOS, not WSL.
