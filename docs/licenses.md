@@ -2,7 +2,7 @@
 
 Wingline is AGPL-3.0-or-later. This file lists every third-party dependency in the lockfiles and whether its license is compatible.
 Every license below was read from package metadata (Python distribution metadata, `package-lock.json`, `cargo metadata`), not written from memory.
-Snapshot: 2026-10-10. Python updated for ingestion (#9), retrieval (#10), the LLM adapters (#13) and the WebSocket API (#16, websockets); npm and Rust from the desktop skeleton (#5).
+Snapshot: 2026-10-10. Python updated for ingestion (#9), retrieval (#10), the LLM adapters (#13) and the WebSocket API (#16, websockets); npm from the desktop skeleton (#5); Rust updated for audio capture (#22: cpal, wasapi, tungstenite, serde).
 
 ## Summary
 
@@ -10,7 +10,7 @@ Snapshot: 2026-10-10. Python updated for ingestion (#9), retrieval (#10), the LL
 |---|---|---|---|---|
 | Python (`services/backend/uv.lock`) | 57 | 52 | 7 (colorama and packaging are also runtime) | 0 |
 | npm (`package-lock.json`) | 59 | 3 | 56 | 0 |
-| Rust (`apps/desktop/src-tauri/Cargo.lock`, macOS + Windows targets) | 266 | 206 | 60 | 0 |
+| Rust (`apps/desktop/src-tauri/Cargo.lock`, macOS + Windows targets) | 288 | 229 | 59 | 0 |
 
 **Verdict: no incompatible licenses found.** Everything is permissive (MIT, BSD, ISC, Apache-2.0, Zlib, Unicode-3.0, 0BSD, CC0, Unlicense, PSF-2.0), MPL-2.0, or a dual/multi-license with at least one of those options.
 
@@ -131,7 +131,7 @@ npm counts: MIT 31 (3 shipped), Apache-2.0 OR MIT 13 (1 shipped), MPL-2.0 12, Ap
 
 ## Rust
 
-Source: `cargo metadata --locked --filter-platform <target>` for `aarch64-apple-darwin`, `x86_64-apple-darwin` and `x86_64-pc-windows-msvc`. The list is the union of the packages each target actually resolves (266 of the 406 crates in `Cargo.lock`). The other 140 are Linux, Android or iOS only (GTK/WebKitGTK stack and similar). We don't ship those, but they're all permissive too. One of them, `MIT OR Apache-2.0 OR LGPL-2.1-or-later`, offers MIT.
+Source: `cargo metadata --locked --filter-platform <target>` for `aarch64-apple-darwin`, `x86_64-apple-darwin` and `x86_64-pc-windows-msvc`. The list is the union of the packages each target actually resolves (288 of the 435 crates in `Cargo.lock`). The other 147 are Linux, Android or iOS only (GTK/WebKitGTK stack and similar). We don't ship those, but they're all permissive too. One of them, `MIT OR Apache-2.0 OR LGPL-2.1-or-later`, offers MIT.
 
 Direct dependencies:
 
@@ -139,26 +139,32 @@ Direct dependencies:
 |---|---|---|---|
 | tauri | 2.12.2 | Apache-2.0 OR MIT | runtime |
 | tauri-build | 2.7.1 | Apache-2.0 OR MIT | build-only |
+| cpal | 0.18.2 | Apache-2.0 | runtime, macOS only (mic + system-audio tap) |
+| wasapi | 0.26.0 | MIT | runtime, Windows only (mic + loopback) |
+| tungstenite | 0.30.0 | MIT OR Apache-2.0 | runtime (audio WebSocket to the backend) |
+| serde | 1.0.229 | MIT OR Apache-2.0 | runtime (already transitive via Tauri; now direct) |
 
-All 266 crates (the two direct ones included), grouped by license expression exactly as the metadata spells it (`/` is the old spelling of `OR`).
+All 288 crates (the direct ones included), grouped by license expression exactly as the metadata spells it (`/` is the old spelling of `OR`).
 `(b)` = build-only: reached only through build scripts or proc-macros, so it isn't linked into the app. Unmarked = linked into the app. `cargo metadata` unifies features across host and target, so the runtime set slightly over-counts.
 `[mac]` / `[win]` = resolved for that OS only.
 
-**`MIT OR Apache-2.0`** (130; 102 runtime, 28 build-only): anyhow 1.0.104, base64 0.21.7 [mac], base64 0.22.1 (b), base64 0.23.1, bitflags 2.13.2, block-buffer 0.10.4 (b), camino 1.2.6, cargo-platform 0.1.9, cc 1.6.0 (b), cfg-if 1.0.5, chrono 0.4.45, cookie 0.18.2, core-foundation 0.10.1 [mac], core-foundation-sys 0.8.7 [mac], core-graphics 0.25.0 [mac], core-graphics-types 0.2.0 [mac], cpufeatures 0.2.17 (b), crc32fast 1.5.2, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, crypto-common 0.1.7 (b), defmt 1.1.1, defmt-macros 1.1.1 (b), defmt-parser 1.0.0 (b), deranged 0.5.8, digest 0.10.7 (b), dirs 7.0.0, dirs-sys 0.5.0, displaydoc 0.2.7 (b), dtoa 1.0.11, dyn-clone 1.0.20, embed_plist 1.2.2 [mac], erased-serde 0.4.10, fdeflate 0.3.7, find-msvc-tools 0.1.14 (b), flate2 1.1.10, form_urlencoded 1.2.2, getrandom 0.3.4, getrandom 0.4.3, glob 0.3.4, hashbrown 0.12.3, hashbrown 0.17.1, heck 0.5.0, hex 0.4.3, html5ever 0.39.0, http 1.5.0, iana-time-zone 0.1.65 [mac], idna 1.1.0, itoa 1.0.18, jsonptr 0.7.1, keyboard-types 0.8.3, libc 0.2.190, lock_api 0.4.14, log 0.4.34, markup5ever 0.39.0, mime 0.3.17, num-conv 0.2.2, num-traits 0.2.19, once_cell 1.21.4, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, png 0.17.16 (b), png 0.18.1, powerfmt 0.2.1, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27 (b), regex 1.13.1, regex-automata 0.4.18, regex-syntax 0.8.11, rustc_version 0.4.1 (b), scopeguard 1.2.0, semver 1.0.28, serde 1.0.229, serde-untagged 0.1.9, serde_core 1.0.229, serde_derive 1.0.229 (b), serde_derive_internals 0.29.1 (b), serde_json 1.0.151, serde_repr 0.1.21 (b), serde_spanned 1.1.2, serde_with 3.24.0, serde_with_macros 3.24.0 (b), serialize-to-javascript 0.1.2, serialize-to-javascript-impl 0.1.2 (b), servo_arc 0.4.3, sha2 0.10.9 (b), shlex 2.0.1 (b), siphasher 1.0.4, smallvec 1.16.2, socket2 0.6.5, softbuffer 0.4.8 [win], stable_deref_trait 1.2.1, string_cache 0.9.0, string_cache_codegen 0.6.1 (b), swift-rs 1.0.8 [mac], syn 2.0.119 (b), syn 3.0.6 (b), tendril 0.5.1, thiserror 2.0.21, thiserror-impl 2.0.21 (b), time 0.3.55, time-core 0.1.9, time-macros 0.2.32 (b), toml 1.1.8+spec-1.1.0, toml_datetime 1.1.2+spec-1.1.0, toml_parser 1.1.5+spec-1.1.0, toml_writer 1.1.3+spec-1.1.0, tray-icon 0.25.1, typeid 1.0.3, typenum 1.20.1 (b), unicode-segmentation 1.13.3 [win], url 2.5.8, web-time 1.1.0, web_atoms 0.2.6, windows 0.62.2 [win], windows-collections 0.3.2 [win], windows-core 0.62.2 [win], windows-future 0.3.2 [win], windows-implement 0.60.2 (b) [win], windows-interface 0.59.3 (b) [win], windows-link 0.2.1 [win], windows-numerics 0.3.1 [win], windows-result 0.4.1 [win], windows-strings 0.5.1 [win], windows-sys 0.61.2 [win], windows-threading 0.2.1 [win], windows-version 0.1.7 [win]
+**`MIT OR Apache-2.0`** (143; 116 runtime, 27 build-only): anyhow 1.0.104, base64 0.21.7 [mac], base64 0.22.1 (b), base64 0.23.1, bitflags 2.13.2, block-buffer 0.10.4 (b), block-buffer 0.12.1, camino 1.2.6, cargo-platform 0.1.9, cc 1.6.0 (b), cfg-if 1.0.5, chacha20 0.10.2, chrono 0.4.45, cookie 0.18.2, core-foundation 0.10.1 [mac], core-foundation-sys 0.8.7 [mac], core-graphics 0.25.0 [mac], core-graphics-types 0.2.0 [mac], cpufeatures 0.2.17 (b), cpufeatures 0.3.1, crc32fast 1.5.2, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, crypto-common 0.1.7 (b), crypto-common 0.2.2, dasp_sample 0.11.0 [mac], defmt 1.1.1, defmt-macros 1.1.1 (b), defmt-parser 1.0.0 (b), deranged 0.5.8, digest 0.10.7 (b), digest 0.11.3, dirs 7.0.0, dirs-sys 0.5.0, displaydoc 0.2.7 (b), dtoa 1.0.11, dyn-clone 1.0.20, embed_plist 1.2.2 [mac], erased-serde 0.4.10, fdeflate 0.3.7, find-msvc-tools 0.1.14 (b), flate2 1.1.10, form_urlencoded 1.2.2, getrandom 0.3.4, getrandom 0.4.3, glob 0.3.4, hashbrown 0.12.3, hashbrown 0.17.1, heck 0.5.0, hex 0.4.3, html5ever 0.39.0, http 1.5.0, httparse 1.10.1, hybrid-array 0.4.15, iana-time-zone 0.1.65 [mac], idna 1.1.0, itoa 1.0.18, jsonptr 0.7.1, keyboard-types 0.8.3, libc 0.2.190, lock_api 0.4.14, log 0.4.34, markup5ever 0.39.0, mime 0.3.17, num-conv 0.2.2, num-integer 0.1.47 [win], num-traits 0.2.19, once_cell 1.21.4, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, png 0.17.16 (b), png 0.18.1, powerfmt 0.2.1, proc-macro2 1.0.107, quote 1.0.47, rand 0.10.3, rand_core 0.10.1, ref-cast 1.0.27, ref-cast-impl 1.0.27 (b), regex 1.13.1, regex-automata 0.4.18, regex-syntax 0.8.11, rustc_version 0.4.1 (b), scopeguard 1.2.0, semver 1.0.28, serde 1.0.229, serde-untagged 0.1.9, serde_core 1.0.229, serde_derive 1.0.229 (b), serde_derive_internals 0.29.1 (b), serde_json 1.0.151, serde_repr 0.1.21 (b), serde_spanned 1.1.2, serde_with 3.24.0, serde_with_macros 3.24.0 (b), serialize-to-javascript 0.1.2, serialize-to-javascript-impl 0.1.2 (b), servo_arc 0.4.3, sha1 0.11.0, sha2 0.10.9 (b), shlex 2.0.1 (b), siphasher 1.0.4, smallvec 1.16.2, socket2 0.6.5, softbuffer 0.4.8 [win], stable_deref_trait 1.2.1, string_cache 0.9.0, string_cache_codegen 0.6.1 (b), swift-rs 1.0.8 [mac], syn 2.0.119 (b), syn 3.0.6 (b), tendril 0.5.1, thiserror 2.0.21, thiserror-impl 2.0.21 (b), time 0.3.55, time-core 0.1.9, time-macros 0.2.32 (b), toml 1.1.8+spec-1.1.0, toml_datetime 1.1.2+spec-1.1.0, toml_parser 1.1.5+spec-1.1.0, toml_writer 1.1.3+spec-1.1.0, tray-icon 0.25.1, tungstenite 0.30.0, typeid 1.0.3, typenum 1.20.1, unicode-segmentation 1.13.3 [win], url 2.5.8, web-time 1.1.0, web_atoms 0.2.6, windows 0.62.2 [win], windows-collections 0.3.2 [win], windows-core 0.62.2 [win], windows-future 0.3.2 [win], windows-implement 0.60.2 (b) [win], windows-interface 0.59.3 (b) [win], windows-link 0.2.1 [win], windows-numerics 0.3.1 [win], windows-result 0.4.1 [win], windows-strings 0.5.1 [win], windows-sys 0.61.2 [win], windows-threading 0.2.1 [win], windows-version 0.1.7 [win]
 
-**`MIT`** (47; 29 runtime, 18 build-only): block2 0.6.2 [mac], bytes 1.12.1, cargo_metadata 0.19.2, cfb 0.14.0, darling 0.24.1 (b), darling_core 0.24.1 (b), darling_macro 0.24.1 (b), derive_more 2.1.1, derive_more-impl 2.1.1 (b), dom_query 0.28.0, embed-resource 3.0.12 (b), generic-array 0.14.7 (b), ico 0.5.0 (b), infer 0.22.0, mio 1.2.4, new_debug_unreachable 1.0.6, objc2 0.6.5 [mac], objc2-encode 4.1.0 [mac], objc2-foundation 0.3.2 [mac], phf 0.13.1, phf_codegen 0.13.1 (b), phf_generator 0.13.1 (b), phf_macros 0.13.1 (b), phf_shared 0.13.1, plist 1.10.1, precomputed-hash 0.1.1, quick-xml 0.42.0, schemars 0.8.22, schemars 0.9.0, schemars 1.2.2, schemars_derive 0.8.22 (b), simd-adler32 0.3.10, strsim 0.11.1 (b), synstructure 0.14.0 (b), tauri-winres 0.3.6 (b), tokio 1.53.2, tracing 0.1.44 [win], tracing-core 0.1.36 [win], urlpattern 0.6.0, vswhom 0.1.0 (b) [win], vswhom-sys 0.1.3 (b) [win], webview2-com 0.39.1 [win], webview2-com-macros 0.8.1 (b) [win], webview2-com-sys 0.39.1 [win], winnow 1.0.4, winreg 0.56.0 (b) [win], zmij 1.0.23
+**`MIT`** (49; 31 runtime, 18 build-only): block2 0.6.2 [mac], bytes 1.12.1, cargo_metadata 0.19.2, cfb 0.14.0, darling 0.24.1 (b), darling_core 0.24.1 (b), darling_macro 0.24.1 (b), data-encoding 2.11.1, derive_more 2.1.1, derive_more-impl 2.1.1 (b), dom_query 0.28.0, embed-resource 3.0.12 (b), generic-array 0.14.7 (b), ico 0.5.0 (b), infer 0.22.0, mio 1.2.4, new_debug_unreachable 1.0.6, objc2 0.6.5 [mac], objc2-encode 4.1.0 [mac], objc2-foundation 0.3.2 [mac], phf 0.13.1, phf_codegen 0.13.1 (b), phf_generator 0.13.1 (b), phf_macros 0.13.1 (b), phf_shared 0.13.1, plist 1.10.1, precomputed-hash 0.1.1, quick-xml 0.42.0, schemars 0.8.22, schemars 0.9.0, schemars 1.2.2, schemars_derive 0.8.22 (b), simd-adler32 0.3.10, strsim 0.11.1 (b), synstructure 0.14.0 (b), tauri-winres 0.3.6 (b), tokio 1.53.2, tracing 0.1.44 [win], tracing-core 0.1.36 [win], urlpattern 0.6.0, vswhom 0.1.0 (b) [win], vswhom-sys 0.1.3 (b) [win], wasapi 0.26.0 [win], webview2-com 0.39.1 [win], webview2-com-macros 0.8.1 (b) [win], webview2-com-sys 0.39.1 [win], winnow 1.0.4, winreg 0.56.0 (b) [win], zmij 1.0.23
 
-**`Apache-2.0 OR MIT`** (24; 18 runtime, 6 build-only): autocfg 1.5.1 (b), bit-set 0.8.0, bit-vec 0.8.0, cargo_toml 1.0.1 (b), ctor 1.0.13, equivalent 1.0.2, fastrand 2.5.0 (b), idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.14.2, muda 0.20.0, pin-project-lite 0.2.17, rustc-hash 2.1.3, tauri 2.12.2, tauri-build 2.7.1 (b), tauri-codegen 2.7.1 (b), tauri-macros 2.7.1 (b), tauri-runtime 2.12.1, tauri-runtime-wry 2.12.1, tauri-utils 2.10.1, utf8_iter 1.0.4, uuid 1.28.0, window-vibrancy 0.8.1, wry 0.57.0
+**`Apache-2.0 OR MIT`** (25; 19 runtime, 6 build-only): autocfg 1.5.1 (b), bit-set 0.8.0, bit-vec 0.8.0, cargo_toml 1.0.1 (b), const-oid 0.10.2, ctor 1.0.13, equivalent 1.0.2, fastrand 2.5.0 (b), idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.14.2, muda 0.20.0, pin-project-lite 0.2.17, rustc-hash 2.1.3, tauri 2.12.2, tauri-build 2.7.1 (b), tauri-codegen 2.7.1 (b), tauri-macros 2.7.1 (b), tauri-runtime 2.12.1, tauri-runtime-wry 2.12.1, tauri-utils 2.10.1, utf8_iter 1.0.4, uuid 1.28.0, window-vibrancy 0.8.1, wry 0.57.0
 
 **`Unicode-3.0`** (18; 15 runtime, 3 build-only): icu_collections 2.3.0, icu_locale_core 2.3.0, icu_normalizer 2.3.0, icu_normalizer_data 2.3.0, icu_properties 2.3.0, icu_properties_data 2.3.0, icu_provider 2.3.1, litemap 0.8.3, potential_utf 0.1.6, tinystr 0.8.4, writeable 0.6.4, yoke 0.8.3, yoke-derive 0.8.4 (b), zerofrom 0.1.8, zerofrom-derive 0.1.8 (b), zerotrie 0.2.5, zerovec 0.11.8, zerovec-derive 0.11.6 (b)
 
-**`Zlib OR Apache-2.0 OR MIT`** (9; 9 runtime, 0 build-only): dispatch2 0.3.1 [mac], objc2-app-kit 0.3.2 [mac], objc2-core-foundation 0.3.2 [mac], objc2-core-graphics 0.3.2 [mac], objc2-exception-helper 0.1.1 [mac], objc2-io-surface 0.3.2 [mac], objc2-quartz-core 0.3.2 [mac], objc2-web-kit 0.3.2 [mac], tinyvec 1.13.3
+**`Zlib OR Apache-2.0 OR MIT`** (12; 12 runtime, 0 build-only): dispatch2 0.3.1 [mac], objc2-app-kit 0.3.2 [mac], objc2-audio-toolbox 0.3.2 [mac], objc2-core-audio 0.3.2 [mac], objc2-core-audio-types 0.3.2 [mac], objc2-core-foundation 0.3.2 [mac], objc2-core-graphics 0.3.2 [mac], objc2-exception-helper 0.1.1 [mac], objc2-io-surface 0.3.2 [mac], objc2-quartz-core 0.3.2 [mac], objc2-web-kit 0.3.2 [mac], tinyvec 1.13.3
 
-**`MIT/Apache-2.0`** (8; 5 runtime, 3 build-only): bitflags 1.3.2, bs58 0.5.1, foreign-types 0.5.0 [mac], foreign-types-macros 0.2.4 (b) [mac], foreign-types-shared 0.3.1 [mac], ident_case 1.0.1 (b), json-patch 4.2.0, version_check 0.9.5 (b)
+**`MIT/Apache-2.0`** (9; 6 runtime, 3 build-only): bitflags 1.3.2, bs58 0.5.1, coreaudio-rs 0.14.2 [mac], foreign-types 0.5.0 [mac], foreign-types-macros 0.2.4 (b) [mac], foreign-types-shared 0.3.1 [mac], ident_case 1.0.1 (b), json-patch 4.2.0, version_check 0.9.5 (b)
 
 **`Unlicense OR MIT`** (8; 7 runtime, 1 build-only): aho-corasick 1.1.5, byteorder 1.5.0 (b), jiff 0.2.38, jiff-core 0.1.1, jiff-tzdb 0.1.9 [win], jiff-tzdb-platform 0.1.3 [win], memchr 2.8.3, winapi-util 0.1.11 [win]
 
 **`MPL-2.0`** (5; 4 runtime, 1 build-only): cssparser 0.37.0, cssparser-macros 0.7.1 (b), dtoa-short 0.3.5, option-ext 0.2.0, selectors 0.38.0
+
+**`Apache-2.0`** (2; 2 runtime, 0 build-only): cpal 0.18.2 [mac], tao 0.37.1
 
 **`BSD-3-Clause`** (2; 2 runtime, 0 build-only): alloc-no-stdlib 3.0.0, alloc-stdlib 0.3.0
 
@@ -172,11 +178,11 @@ All 266 crates (the two direct ones included), grouped by license expression exa
 
 **`0BSD OR MIT OR Apache-2.0`** (1; 1 runtime, 0 build-only): adler2 2.0.1
 
-**`Apache-2.0`** (1; 1 runtime, 0 build-only): tao 0.37.1
-
 **`Apache-2.0 / MIT`** (1; 1 runtime, 0 build-only): fnv 1.0.7
 
 **`Apache-2.0 AND MIT`** (1; 1 runtime, 0 build-only): dpi 0.1.2
+
+**`BSD-2-Clause OR MIT OR Apache-2.0`** (1; 1 runtime, 0 build-only): mach2 0.6.0 [mac]
 
 **`BSD-3-Clause AND MIT`** (1; 1 runtime, 0 build-only): brotli 9.0.0
 

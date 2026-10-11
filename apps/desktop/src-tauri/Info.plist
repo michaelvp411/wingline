@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Merged into the app's Info.plist by Tauri. Permission prompts for live capture (D24). -->
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Wingline transcribes your side of the call ("me") to find answers. Audio goes only to your local backend and your configured speech-to-text provider.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Wingline transcribes the other side of the call ("them") from your system audio. Audio goes only to your local backend and your configured speech-to-text provider.</string>
+</dict>
+</plist>

@@ -42,3 +42,4 @@ jobs:
       - run: npm ci
       # ponytail: debug build, no installers, keeps CI fast; build signed release bundles at M5.
       - run: npm run build -w apps/desktop -- --debug --no-bundle
+      - run: cargo test --lib --manifest-path apps/desktop/src-tauri/Cargo.toml
