@@ -39,6 +39,24 @@ Configuration comes from a `.env` file at the repo root: copy [.env.example](.en
 
 WSL note: the backend and `npm test` run fine inside WSL, but the desktop app (Tauri) must be built and run from native Windows or macOS, not WSL.
 
+## Live capture (microphone + system audio)
+
+The desktop app captures your microphone as "me" and the computer's audio output (the call app's sound) as "them", converts both to 16 kHz mono, and streams them to the local backend, which sends them to the speech-to-text provider.
+
+- **Windows 10/11:** mic via WASAPI, system audio via WASAPI loopback on the output device you pick. No extra permissions.
+- **macOS 14.6 or later:** mic via CoreAudio, system audio via a CoreAudio process tap on the default output. macOS asks for Microphone and "System Audio Recording" permission the first time. If you said no, enable it in System Settings > Privacy & Security, then restart the app. In `npm run dev`, macOS may attribute the permission to your terminal app instead of Wingline.
+
+Check capture without the backend or the UI (Windows or macOS):
+
+```sh
+cd apps/desktop/src-tauri
+cargo run --example capture_check -- list   # list devices; * marks the default
+cargo run --example capture_check           # 15 s from the default mic and default output
+cargo run --example capture_check -- 30     # 30 s
+```
+
+While it runs, talk and play something (a YouTube video, say). It prints a live level meter for each stream and writes `target/capture-check/me.wav` and `target/capture-check/them.wav`, exactly the audio the backend would receive. Play them back to check. These files stay local and are gitignored.
+
 ## Data egress (v1)
 
 Call audio goes to the cloud speech-to-text provider, and each detected question plus its retrieved snippets goes to the LLM provider. Embeddings are computed locally, so your indexed code and docs never leave the machine. Nothing else leaves. No telemetry. The backend listens on 127.0.0.1 only.

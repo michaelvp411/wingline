@@ -19,3 +19,6 @@ data/
 
 # Tauri-generated capability schemas
 apps/desktop/src-tauri/gen/
+
+# Capture dev-check output (never commit audio)
+*.wav
