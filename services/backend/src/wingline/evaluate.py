@@ -5,7 +5,7 @@
     npm run eval-smoke      # one fixture; stubs when WINGLINE_LLM is unset or "stub"
 
 Writes eval/reports/<UTC timestamp>/report.md and results.json (gitignored) and compares
-with the latest earlier run over the same fixtures. Grading rules: grade.py and D22.
+with the latest earlier run over the same fixtures. Grading rules: grade.py and D23.
 """
 
 import argparse
@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from wingline import grade, pipeline
-from wingline.contracts import Answer
+from wingline.contracts import Answer, Citation
 from wingline.env import load_env
 from wingline.sources.replay import Fixture
 
@@ -37,18 +37,17 @@ PRICES = {
     "claude-opus-5-5": (4.00, 20.00),
 }
 
-# (key, label, target, higher is better, v1 gate, scope) per TEST_PLAN §4. Scope
-# "question" metrics are computed per question subset; "run" metrics over every answer.
+# (key, label, target, higher is better, v1 gate) per TEST_PLAN §4.
 METRICS = [
-    ("answer_accuracy", "Answer accuracy", 0.85, True, True, "question"),
-    ("fabricated_citations", "Fabricated citations", 0, False, True, "run"),
-    ("abstention", "Abstention correctness", 0.90, True, True, "question"),
-    ("false_premise", "False-premise handling", 0.80, True, False, "question"),
-    ("conflict", "Conflict handling", 0.70, True, False, "question"),
-    ("detection_recall", "Detection recall", 0.90, True, False, "question"),
-    ("detection_precision", "Detection precision", 0.80, True, False, "run"),
-    ("first_text_p50_s", "Latency, first text p50 (+0.6 s STT)", 3.0, False, True, "run"),
-    ("complete_p95_s", "Latency, complete p95 (+0.6 s STT)", 5.0, False, True, "run"),
+    ("answer_accuracy", "Answer accuracy", 0.85, True, True),
+    ("fabricated_citations", "Fabricated citations", 0, False, True),
+    ("abstention", "Abstention correctness", 0.90, True, True),
+    ("false_premise", "False-premise handling", 0.80, True, False),
+    ("conflict", "Conflict handling", 0.70, True, False),
+    ("detection_recall", "Detection recall", 0.90, True, False),
+    ("detection_precision", "Detection precision", 0.80, True, False),
+    ("first_text_p50_s", "Latency, first text p50 (+0.6 s STT)", 3.0, False, True),
+    ("complete_p95_s", "Latency, complete p95 (+0.6 s STT)", 5.0, False, True),
 ]
 CATEGORY_METRIC = {
     "answerable": "answer_accuracy",
@@ -107,17 +106,14 @@ def grade_fixture(fx: Fixture, res: pipeline.ReplayResult, first_ms: dict, stub:
         )
     det_by_id = {d.id: d for d in res.detections}
 
-    def cites(a: Answer) -> list[dict]:
-        return [
-            c.model_dump() | {"problem": grade.check_citation(c, get) if get else None}
-            for c in a.citations
-        ]
-
     answer_rows = []
     for a in res.answers:
         d = det_by_id[a.detection_id]
         # The silence rule (D20) holds an unfinished turn 1.2 s of stream time before
         # stage 2; detected_at records that, so add it. Stub detections use wall time.
+        # ponytail: counts the designed 1.2 s, not live behavior (the pipeline doesn't
+        # tick() the detector, so live a held turn waits for the next utterance); switch to
+        # measured wall time once the pipeline ticks on its STT clock.
         last = max((t_end[i] for i in d.trigger_event_ids), default=d.detected_at)
         hold = 0.0 if stub else max(0.0, (d.detected_at - last) * 1000)
         t = a.timings
@@ -126,7 +122,6 @@ def grade_fixture(fx: Fixture, res: pipeline.ReplayResult, first_ms: dict, stub:
                 "fixture": fx.id,
                 "detection_id": a.detection_id,
                 "status": a.status,
-                "qids": next(x["qids"] for x in detections if x["id"] == d.id),
                 "hold_ms": hold,
                 "detect_ms": t.detect_ms,
                 "retrieve_ms": t.retrieve_ms,
@@ -135,7 +130,10 @@ def grade_fixture(fx: Fixture, res: pipeline.ReplayResult, first_ms: dict, stub:
                 "first_text_ms": hold + first_ms.get(a.detection_id, t.total_ms),
                 "complete_ms": hold + t.total_ms,
                 "wall_first_text_ms": res.first_text_ms.get(a.detection_id),
-                "citations": cites(a),
+                "citations": [
+                    c.model_dump() | {"problem": grade.check_citation(c, get) if get else None}
+                    for c in a.citations
+                ],
             }
         )
 
@@ -143,7 +141,6 @@ def grade_fixture(fx: Fixture, res: pipeline.ReplayResult, first_ms: dict, stub:
     for q in fx.questions:
         d = next((x for x in res.detections if label_id.get(q.qid) in x.trigger_event_ids), None)
         a = answers.get(d.id) if d else None
-        cs = cites(a) if a else []
         row = next((r for r in answer_rows if d and r["detection_id"] == d.id), None)
         rows.append(
             {
@@ -158,7 +155,7 @@ def grade_fixture(fx: Fixture, res: pipeline.ReplayResult, first_ms: dict, stub:
                 "detection_id": d.id if d else None,
                 "detected_question": d.question_text if d else None,
                 "answer": a.model_dump() if a else None,
-                "citations": cs,
+                "citations": row["citations"] if row else [],
                 "present": None,
                 "claimed": None,
                 "judge_raw": None,
@@ -200,10 +197,9 @@ def apply_verdicts(rows: list[dict]) -> None:
     for r in rows:
         a = Answer.model_validate(r["answer"]) if r["answer"] else None
         valid = [
-            c
-            for c in (a.citations if a else [])
-            if c.quote
-            and not next(x["problem"] for x in r["citations"] if x["chunk_id"] == c.chunk_id)
+            Citation(chunk_id=c["chunk_id"], uri=c["uri"], quote=c["quote"])
+            for c in r["citations"]
+            if c["quote"] and not c["problem"]
         ]
         v = grade.verdict(r["category"], a, valid, r["present"], r["claimed"], r["evidence"])
         if v:
@@ -239,13 +235,13 @@ def metrics(rows: list[dict], detections: list[dict], answers: list[dict], index
 def passes(key: str, value) -> bool | None:
     if value is None:
         return None
-    _, _, target, higher, _, _ = next(m for m in METRICS if m[0] == key)
+    _, _, target, higher, _ = next(m for m in METRICS if m[0] == key)
     return value >= target if higher else value <= target
 
 
 def gate(m: dict) -> bool | None:
     """v1 gate on the reviewed-only numbers; None when any gating metric has no data."""
-    results = [passes(k, m[k]["value"]) for k, *_, g, _ in METRICS if g]
+    results = [passes(k, m[k]["value"]) for k, *_, g in METRICS if g]
     return None if None in results else all(results)
 
 
@@ -253,7 +249,7 @@ def compare(cur: dict, prev: dict) -> list[dict]:
     """Deltas on the all-questions numbers. A gating rate that drops more than 3 points,
     or a fabricated-citation count that rises, is a regression (TEST_PLAN §6)."""
     out = []
-    for key, label, _, _, gating, _ in METRICS:
+    for key, label, _, _, gating in METRICS:
         a, b = cur["all"][key]["value"], prev.get("all", {}).get(key, {}).get("value")
         if a is None or b is None:
             continue
@@ -261,7 +257,9 @@ def compare(cur: dict, prev: dict) -> list[dict]:
         if key == "fabricated_citations":
             bad = delta > 0
         elif key.endswith("_s"):
-            bad = False  # ponytail: latency deltas shown, not flagged; TEST_PLAN sets no rule
+            # ponytail: latency deltas shown, not flagged (TEST_PLAN sets no rule); flag them
+            # once a latency regression threshold is agreed.
+            bad = False
         else:
             bad = gating and delta < -0.03
         out.append({"metric": label, "before": b, "after": a, "delta": delta, "regression": bad})
@@ -269,14 +267,14 @@ def compare(cur: dict, prev: dict) -> list[dict]:
 
 
 def previous_run(out_dir: Path, meta: dict) -> Path | None:
-    """Latest earlier results.json over the same fixtures and mode."""
+    """Latest earlier results.json over the same fixtures, stub mode and speed."""
     runs = sorted(out_dir.glob("*/results.json"), reverse=True)
     for p in runs:
         try:
             m = json.loads(p.read_text(encoding="utf-8"))["meta"]
         except (OSError, ValueError, KeyError):
             continue
-        if m["fixtures"] == meta["fixtures"] and m["stub"] == meta["stub"]:
+        if all(m.get(k) == meta[k] for k in ("fixtures", "stub", "speed")):
             return p
     return None
 
@@ -368,7 +366,7 @@ def report(results: dict) -> str:
         f"{meta['wall_s']:.0f} s; cost {meta['cost']}; load average at end {meta['load_avg']}",
         "- Latency: per-answer pipeline time from Timings (detect + retrieve + LLM to the "
         "first headline / final answer), plus the 1.2 s silence hold for held turns, plus "
-        "0.6 s STT budget in the gate rows (D22). Fast-mode queueing behind the serial "
+        "0.6 s STT budget in the gate rows (D23). Fast-mode queueing behind the serial "
         "detector is excluded; it shows as the 'wall' row below.",
         "",
         "## Metrics (TEST_PLAN §4)",
@@ -376,7 +374,7 @@ def report(results: dict) -> str:
         "| Metric | Target | All questions | Pass | Reviewed only | Pass | v1 gate |",
         "|---|---|---|---|---|---|---|",
     ]
-    for key, label, target, higher, gating, _ in METRICS:
+    for key, label, target, higher, gating in METRICS:
         t = (">= " if higher else "<= ") + (f"{target:.0%}" if 0 < target < 1 else f"{target}")
         t += " s" if key.endswith("_s") else ""
         L.append(
@@ -586,6 +584,9 @@ async def run(args) -> Path:
         await judge_rows(rows, judge)
     apply_verdicts(rows)
     if not stub and db.exists():
+        # ponytail: re-runs retrieval for failures instead of recording what the answer saw;
+        # same result while search is deterministic. Record hits in Timings/Answer if a
+        # reranker or cache makes it nondeterministic.
         for r in rows:
             if r["verdict"] is False:  # the index connection lives on the search thread
                 hits = await pipeline.search(r["detected_question"] or r["question"])
@@ -624,7 +625,7 @@ async def run(args) -> Path:
         "cost": cost_line(usage),
         # Retrieval embeds on the CPU, so a busy machine inflates retrieve_ms.
         "load_avg": [round(x, 1) for x in os.getloadavg()] if hasattr(os, "getloadavg") else None,
-        "latency_method": "timings+hold, +600 ms STT for the gate (D22)",
+        "latency_method": "timings+hold, +600 ms STT for the gate (D23)",
     }
     results = {
         "meta": meta,
@@ -667,7 +668,7 @@ def main(argv: list[str] | None = None) -> None:
         "--speed",
         choices=["fast", "realtime"],
         default="fast",
-        help="replay speed (latency is from Timings either way, D22)",
+        help="replay speed (latency is from Timings either way, D23)",
     )
     ap.add_argument("--model", help="answer model (sets WINGLINE_LLM_ANSWER_MODEL)")
     ap.add_argument("--judge-model", default=grade.JUDGE_MODEL)

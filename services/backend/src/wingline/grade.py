@@ -4,7 +4,7 @@
 Deterministic: detection matched to labels, citation validity against the index,
 abstention, evidence coverage for conflicts, latency from Timings. The judge sees the
 question, the answer card's text and the fact lists, never the corpus, and returns
-present/absent per fact (no free-form score). Rules are spelled out in decision D22.
+present/absent per fact (no free-form score). Rules are spelled out in decision D23.
 """
 
 import json
