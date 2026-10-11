@@ -140,9 +140,8 @@ def main() -> None:
     ap.add_argument("--configs", nargs="+", default=["gpt-live-transcribe"])
     ap.add_argument("--fixtures", nargs="+", default=None)
     args = ap.parse_args()
-    fixtures = args.fixtures or sorted(
-        p.name for p in AUDIO.iterdir() if (p / "manifest.json").exists() and p.name != "sample-00-demo"
-    )  # fmt: skip
+    calls = [p.name for p in AUDIO.iterdir() if (p / "manifest.json").exists()]
+    fixtures = args.fixtures or sorted(c for c in calls if c != "sample-00-demo")
     results = {}
     for f in fixtures:
         print(f"{f}: streaming at 1x ...", flush=True)
@@ -150,7 +149,9 @@ def main() -> None:
     (AUDIO / "s2-results.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
     minutes = sum(r["audio_s"] for r in results.values()) / 60
     print(f"\n{len(fixtures)} fixtures, {minutes:.1f} min of audio per config\n")
-    print("| Config | lines | missed | final p50 s | final p95 s | max s | WER | cost $ (at most) |")
+    print(
+        "| Config | lines | missed | final p50 s | final p95 s | max s | WER | cost $ (at most) |"
+    )
     print("|---|---|---|---|---|---|---|---|")
     for cfg in args.configs:
         s = score(results, cfg)

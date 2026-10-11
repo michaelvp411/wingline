@@ -121,6 +121,9 @@ class LiveCaptureSource:
         except asyncio.CancelledError:
             raise
         except Exception as e:
+            # ponytail: any STT failure (network, auth, expired session) ends the whole
+            # run with an error the console shows. Reconnect that stream instead once
+            # live calls show transient drops.
             log.exception("STT stream %r failed", st.speaker)
             self._out.put_nowait(RuntimeError(f"STT stream {st.speaker!r} failed: {e}"))
 
