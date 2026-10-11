@@ -19,6 +19,12 @@ from wingline.sources import live as live_module
 from wingline.sources.live import LiveCaptureSource
 
 
+@pytest.fixture(autouse=True)
+def no_index(monkeypatch, tmp_path):
+    # StubAnswerer searches a real index when one exists; keep these tests offline and fast
+    monkeypatch.setenv("WINGLINE_DB", str(tmp_path / "missing.db"))
+
+
 def tone(s: float, amp: int = 3000) -> bytes:
     t = np.arange(int(s * SAMPLE_RATE)) / SAMPLE_RATE
     return (amp * np.sin(2 * np.pi * 220 * t)).astype("<i2").tobytes()

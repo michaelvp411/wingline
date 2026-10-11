@@ -4,7 +4,7 @@
 search() runs up to three ranked lists over the index and merges them by reciprocal
 rank fusion: vector nearest neighbors of the question, BM25 over the question's words,
 and BM25 over identifiers pulled from the question (flags, env vars, config keys, API
-names) as exact phrases. No reranker (D10).
+names) as exact phrases. No reranker: none fit the budget at S1 (D10, D22).
 """
 
 import asyncio

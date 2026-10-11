@@ -21,7 +21,7 @@ from collections.abc import AsyncIterator, Callable
 from concurrent.futures import Future
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 from wingline.contracts import Answer, Citation, Detection, Timings, TranscriptEvent
 from wingline.providers import TranscriptSource
@@ -239,9 +239,12 @@ class ReplayResult:
 
 
 async def replay_fixture(
-    fixture, detector: Detector | None = None, answerer: Answerer | None = None
+    fixture,
+    detector: Detector | None = None,
+    answerer: Answerer | None = None,
+    speed: Literal["fast", "realtime"] = "fast",
 ) -> ReplayResult:
-    """Headless replay for the eval harness: fast mode, same pipeline, no web server.
+    """Headless replay for the eval harness: same pipeline, no web server.
 
     `fixture` is a Fixture or a path to a fixture file.
     """
@@ -275,7 +278,7 @@ async def replay_fixture(
                 out.errors.append(msg["message"])
 
     await run(
-        ReplaySource(fixture, speed="fast"),
+        ReplaySource(fixture, speed=speed),
         detector or default_detector(),
         answerer or default_answerer(),
         emit,
