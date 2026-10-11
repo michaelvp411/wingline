@@ -4,6 +4,10 @@
 HTTP for control, one WebSocket (/ws) for events (D8). Messages are listed in
 wingline.pipeline, plus {"type": "status", "state": "idle" | "replaying" | "live",
 "fixture_id"?: str}, sent on connect and on every change.
+
+Live capture (D25): POST /live starts a run on a LiveCaptureSource; the capture core
+then opens one WebSocket per stream, /audio?speaker=me|them, and sends binary frames of
+16 kHz mono s16le PCM. Closing the socket ends that stream; POST /stop ends the run.
 """
 
 import asyncio
@@ -23,6 +27,8 @@ from pydantic_core import to_jsonable_python
 
 from wingline import pipeline
 from wingline.env import load_env
+from wingline.providers import TranscriptSource, provider
+from wingline.sources.live import LiveCaptureSource
 from wingline.sources.replay import Fixture, ReplaySource
 
 HOST = "127.0.0.1"
@@ -85,6 +91,7 @@ class Hub:
         self.clients: set[asyncio.Queue[str]] = set()
         self.status: dict = {"type": "status", "state": "idle"}
         self.source_task: asyncio.Task | None = None
+        self.live: LiveCaptureSource | None = None
         self.asks: set[asyncio.Task] = set()
 
     def emit(self, msg: dict) -> None:
@@ -100,7 +107,7 @@ class Hub:
 
     async def stop_source(self) -> None:
         if t := self.source_task:
-            self.source_task = None
+            self.source_task, self.live = None, None
             t.cancel()
             await asyncio.gather(t, return_exceptions=True)
             self.set_status("idle")
@@ -111,24 +118,28 @@ class Hub:
             t.cancel()
         await asyncio.gather(*self.asks, return_exceptions=True)
 
-    def start_replay(self, fixture: Fixture, speed: Literal["realtime", "fast"]) -> None:
+    def start(self, source: TranscriptSource, state: str, fixture_id: str | None = None) -> None:
         async def go() -> None:
             try:
                 await pipeline.run(
-                    ReplaySource(fixture, speed),
-                    pipeline.default_detector(),
-                    pipeline.default_answerer(),
-                    self.emit,
+                    source, pipeline.default_detector(), pipeline.default_answerer(), self.emit
                 )
             except Exception as e:
-                log.exception("replay failed")
-                self.emit({"type": "error", "message": f"replay failed: {e}"})
+                log.exception("%s run failed", state)
+                self.emit({"type": "error", "message": f"{state} failed: {e}"})
             if self.source_task is asyncio.current_task():  # ended on its own, not stopped
-                self.source_task = None
+                self.source_task, self.live = None, None
                 self.set_status("idle")
 
         self.source_task = asyncio.create_task(go())
-        self.set_status("replaying", fixture.id)
+        self.set_status(state, fixture_id)
+
+    def start_replay(self, fixture: Fixture, speed: Literal["realtime", "fast"]) -> None:
+        self.start(ReplaySource(fixture, speed), "replaying", fixture.id)
+
+    def start_live(self) -> None:
+        self.live = LiveCaptureSource()
+        self.start(self.live, "live")
 
     def ask(self, question: str) -> None:
         d = pipeline.ask_detection(question)
@@ -185,6 +196,20 @@ async def replay(req: ReplayRequest) -> dict:
     return {}
 
 
+@app.post("/live", status_code=202)
+async def live() -> dict:
+    if hub.source_task:
+        raise HTTPException(409, "a replay or live run is active; POST /stop first")
+    try:
+        # Fail now on a bad WINGLINE_STT or a missing key, not mid-call. In a thread: the
+        # first call imports every provider module, which takes seconds on a cold disk.
+        await asyncio.to_thread(provider, "stt")
+    except ValueError as e:
+        raise HTTPException(503, str(e)) from e
+    hub.start_live()
+    return {}
+
+
 @app.post("/stop", status_code=202)
 async def stop() -> dict:
     await hub.stop()
@@ -233,6 +258,45 @@ async def ws(socket: WebSocket) -> None:
     finally:
         hub.clients.discard(q)
         reader.cancel()
+
+
+@app.websocket("/audio")
+async def audio(socket: WebSocket, speaker: str = "") -> None:
+    # The capture core sends no Origin; a browser page must not be able to inject audio.
+    origin = socket.headers.get("origin")
+    if origin is not None and origin not in DESKTOP_ORIGINS:
+        await socket.close(code=1008)
+        return
+    await socket.accept()
+    src = hub.live
+    if speaker not in ("me", "them"):
+        await socket.close(code=1008, reason="speaker must be me or them")
+        return
+    try:
+        if src is None:
+            raise RuntimeError("no live run")
+        st = src.open(speaker)
+    except RuntimeError as e:
+        await socket.close(code=1008, reason=str(e))
+        return
+
+    async def read() -> None:
+        while (msg := await socket.receive())["type"] != "websocket.disconnect":
+            if msg.get("bytes"):
+                src.push(st, msg["bytes"])
+
+    reader = asyncio.create_task(read())
+    run_over = asyncio.create_task(src.closed.wait())
+    try:
+        await asyncio.wait({reader, run_over}, return_when=asyncio.FIRST_COMPLETED)
+        if not reader.done():
+            await socket.close(code=1000, reason="live run ended")
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    finally:
+        reader.cancel()
+        run_over.cancel()
+        src.end(st)
 
 
 def main() -> None:

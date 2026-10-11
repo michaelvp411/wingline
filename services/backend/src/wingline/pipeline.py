@@ -146,10 +146,20 @@ def default_answerer() -> Answerer:
     return AnswerService()
 
 
-async def answer(answerer: Answerer, detection: Detection, detect_ms: float, emit: Emit) -> None:
-    """Stream one detection's answers to `emit`."""
+async def answer(
+    answerer: Answerer,
+    detection: Detection,
+    detect_ms: float,
+    emit: Emit,
+    stt_final_ms: float | None = None,
+) -> None:
+    """Stream one detection's answers to `emit`. A live run passes the STT latency of the
+    question's last utterance, which goes into every Answer's timings."""
     try:
         async for a, final in answerer.answer(detection, detect_ms):
+            if stt_final_ms is not None:
+                t = a.timings.model_copy(update={"stt_final_ms": stt_final_ms})
+                a = a.model_copy(update={"timings": t})
             emit({"type": "answer", "answer": a, "final": final})
     except Exception as e:
         log.exception("answerer failed on %s", detection.id)
@@ -161,8 +171,14 @@ async def run(source: TranscriptSource, detector: Detector, answerer: Answerer, 
 
     Transcript events go out as they arrive; detection runs in its own task so a slow
     detector doesn't hold up the transcript; each detection is answered in its own task.
+
+    A live source also offers set_tick (it calls back with stream time when the line goes
+    quiet, so the detector's tick() can release a held question) and stt_final_ms.
     """
-    finals: asyncio.Queue[TranscriptEvent | None] = asyncio.Queue()
+    finals: asyncio.Queue[TranscriptEvent | float | None] = asyncio.Queue()
+    stt_ms: dict[str, float] = getattr(source, "stt_final_ms", {})
+    if set_tick := getattr(source, "set_tick", None):
+        set_tick(finals.put_nowait)
 
     async with asyncio.TaskGroup() as tg:
 
@@ -177,10 +193,15 @@ async def run(source: TranscriptSource, detector: Detector, answerer: Answerer, 
             ms = (time.perf_counter() - t0) * 1000
             for d in found:
                 emit({"type": "detection", "detection": d})
-                tg.create_task(answer(answerer, d, ms, emit))
+                stt = stt_ms.get(d.trigger_event_ids[-1]) if d.trigger_event_ids else None
+                tg.create_task(answer(answerer, d, ms, emit, stt))
 
         async def detect_loop() -> None:
             while (ev := await finals.get()) is not None:
+                if isinstance(ev, float):  # live: the "them" line went quiet at stream time ev
+                    if tick := getattr(detector, "tick", None):
+                        await handle(tick(ev), f"silence at {ev:.1f}s")
+                    continue
                 await handle(detector.detect(ev), ev.id)
             # A detector may hold an unfinished turn (#14); release it when the source ends.
             # On stop the whole run is cancelled, so there's nothing to flush into.
