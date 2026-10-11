@@ -11,6 +11,8 @@ export interface Backend {
   fixtures(): Promise<Fixture[]>;
   indexStatus(): Promise<IndexStatus>;
   replay(fixture_id: string, speed: Speed): Promise<void>;
+  /** Starts a live run; the backend answers 409 while another run is active. */
+  live(): Promise<void>;
   stop(): Promise<void>;
   ask(question: string): Promise<void>;
   /** Streams server messages; onUp reports whether the socket is open. Returns a disconnect function. */
@@ -36,6 +38,7 @@ export const httpBackend: Backend = {
   fixtures: () => get("/fixtures"),
   indexStatus: () => get("/index/status"),
   replay: (fixture_id, speed) => post("/replay", { fixture_id, speed }),
+  live: () => post("/live", {}),
   stop: () => post("/stop"),
   ask: (question) => post("/ask", { question }),
   connect(onMessage, onUp) {

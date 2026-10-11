@@ -4,8 +4,8 @@ import { test } from "node:test";
 import type { Answer, TranscriptEvent } from "../src/contracts.ts";
 import { citeLabel, indexLabel, initialState, isConflict, reduce } from "../src/model.ts";
 
-const ev = (id: string, text: string, is_final: boolean): TranscriptEvent => ({
-  id, t_start: 0, t_end: 1, speaker: "them", text, is_final, source: "replay",
+const ev = (id: string, text: string, is_final: boolean, speaker = "them"): TranscriptEvent => ({
+  id, t_start: 0, t_end: 1, speaker, text, is_final, source: "replay",
 });
 const timings = { detect_ms: 0, retrieve_ms: 0, llm_first_token_ms: 0, llm_total_ms: 0, total_ms: 0 };
 const ans = (headline: string, extra: Partial<Answer> = {}): Answer => ({
@@ -19,6 +19,20 @@ test("a final transcript event replaces its partial in place", () => {
   assert.deepEqual(s.transcript.map((e) => [e.id, e.text, e.is_final]), [
     ["u1", "does it support OIDC?", true],
     ["u2", "hello", true],
+  ]);
+});
+
+test("live: interleaved speakers' partials update in place until each final lands", () => {
+  let s = reduce(initialState, { type: "transcript", event: ev("t1", "does", false) });
+  s = reduce(s, { type: "transcript", event: ev("m1", "mm", false, "me") });
+  s = reduce(s, { type: "transcript", event: ev("t1", "does it support", false) });
+  s = reduce(s, { type: "transcript", event: ev("m1", "mm-hm.", true, "me") });
+  s = reduce(s, { type: "transcript", event: ev("t1", "does it support OIDC?", true) });
+  s = reduce(s, { type: "transcript", event: ev("t2", "and", false) });
+  assert.deepEqual(s.transcript.map((e) => [e.speaker, e.text, e.is_final]), [
+    ["them", "does it support OIDC?", true],
+    ["me", "mm-hm.", true],
+    ["them", "and", false],
   ]);
 });
 

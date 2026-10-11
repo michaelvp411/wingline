@@ -45,6 +45,8 @@ export function reduce(s: State, m: ServerMessage): State {
     }
     case "transcript": {
       // Partials and their final share an id, so the final replaces the partial in place.
+      // ponytail: live STT must reuse the partial's id for its final (M3 contract item 5); if a provider
+      // can't, match the speaker's in-flight partial instead (one per speaker stream).
       const transcript = upsert(s.transcript, (e) => e.id === m.event.id, () => m.event);
       return { ...s, transcript: transcript.slice(-MAX_LINES) };
     }
