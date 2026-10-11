@@ -2,7 +2,7 @@
 
 Wingline is AGPL-3.0-or-later. This file lists every third-party dependency in the lockfiles and whether its license is compatible.
 Every license below was read from package metadata (Python distribution metadata, `package-lock.json`, `cargo metadata`), not written from memory.
-Snapshot: 2026-10-10. Python updated for ingestion (#9), retrieval (#10), the LLM adapters (#13) and the WebSocket API (#16, websockets); npm and Rust from the desktop skeleton (#5).
+Snapshot: 2026-10-11. Python updated for ingestion (#9), retrieval (#10), the LLM adapters (#13), the WebSocket API (#16, websockets) and live transcription (#21, numpy now direct; no new packages); npm and Rust from the desktop skeleton (#5).
 
 ## Summary
 
@@ -33,6 +33,10 @@ None. Nothing is GPL-2.0-only, SSPL, BUSL, Commons Clause, proprietary, `UNKNOWN
 |---|---|---|
 | snowflake/snowflake-arctic-embed-xs (Hugging Face `Snowflake/snowflake-arctic-embed-xs`, `onnx/model.onnx`) | local embeddings (D17) | Apache-2.0 (stated in the model card's License section; the card's metadata has no license field) |
 
+## Hosted services (no code dependency)
+
+Live transcription calls OpenAI's Realtime API over a plain WebSocket (the `websockets` package, no vendor SDK). `scripts/make_audio_fixtures.py` calls OpenAI's speech endpoint (`gpt-4o-mini-tts`) to make test audio, which stays in the gitignored `eval/audio/` and is never committed or shipped. Both are used under OpenAI's API terms, not a code license.
+
 ## Python
 
 Runtime is the `uv tree --universal --no-dev` set. Licenses come from `License-Expression` unless marked: (L) = the `License` field, (C) = a trove classifier only, (P) = PyPI JSON metadata for a package that doesn't install on Linux.
@@ -50,6 +54,7 @@ Runtime is the `uv tree --universal --no-dev` set. Licenses come from `License-E
 | tree-sitter-typescript | 0.23.2 | MIT | direct | runtime |
 | uvicorn | 0.54.0 | BSD-3-Clause | direct | runtime |
 | websockets | 17.2 | BSD-3-Clause | direct | runtime |
+| numpy | 2.5.3 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | direct | runtime |
 | annotated-doc | 0.0.5 | MIT | transitive | runtime |
 | annotated-types | 0.8.0 | MIT | transitive | runtime |
 | anyio | 4.15.1 | MIT | transitive | runtime |
@@ -72,7 +77,6 @@ Runtime is the `uv tree --universal --no-dev` set. Licenses come from `License-E
 | jiter | 0.17.0 | MIT | transitive | runtime |
 | loguru | 0.7.3 | MIT | transitive | runtime |
 | mmh3 | 5.3.1 | MIT | transitive | runtime |
-| numpy | 2.5.3 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | transitive | runtime |
 | onnxruntime | 1.31.0 | MIT | transitive | runtime |
 | opentelemetry-api | 1.45.1 | Apache-2.0 (API only, via fastapi; no SDK or exporter is installed, so nothing is sent) | transitive | runtime |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | transitive | runtime |
