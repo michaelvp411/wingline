@@ -132,6 +132,22 @@ button.chip:hover:not(:disabled) { color: var(--text); border-color: var(--muted
 .menu small { display: block; color: var(--muted); font-size: 12px; }
 .menu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--line); }
 .menu p { margin: 6px 10px; font-size: 13px; }
+/* Live listening: Listen button, red indicator with level meters, device picker. */
+.listen { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); flex: none; }
+.listen:hover:not(:disabled) { border-color: var(--muted); }
+.panel .listen { height: 32px; padding: 0 12px; background: var(--surface-2); border-color: transparent; }
+.rec { width: 9px; height: 9px; border-radius: 50%; background: var(--red); flex: none; }
+.pill.capturing { border-color: #5e3a33; }
+.listening { display: inline-flex; align-items: center; gap: 7px; margin-right: 4px; color: var(--red); font-size: 13px; }
+.listening .rec { animation: rec 1.6s ease-in-out infinite; }
+@keyframes rec { 50% { opacity: 0.35; } }
+.meter { display: inline-flex; align-items: center; gap: 3px; color: var(--faint); font-size: 11px; }
+.bar-track { display: inline-flex; align-items: flex-end; width: 5px; height: 16px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+.bar-track i { width: 100%; height: 100%; background: var(--red); transform-origin: bottom; transition: transform 90ms linear; }
+.devices { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.device { display: inline-flex; align-items: center; gap: 6px; color: var(--faint); font-size: 12px; }
+.device select { max-width: 170px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font: 13px var(--sans); }
+.small { font-size: 13px; }
 .speed { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 999px; }
 .speed button { padding: 2px 10px; border-radius: 999px; color: var(--muted); font-size: 13px; }
 .speed button.on { background: var(--surface-2); color: var(--text); }
@@ -142,5 +158,5 @@ button.chip:hover:not(:disabled) { color: var(--text); border-color: var(--muted
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dots.on i, .caret { animation: none; }
+  .dots.on i, .caret, .listening .rec { animation: none; }
 }

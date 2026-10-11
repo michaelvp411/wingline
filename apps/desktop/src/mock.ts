@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // In-browser stand-in for the backend, used with ?mock=1 or when the backend has no /fixtures yet.
 // Everything here is sample text about a fictional product, not facts from the indexed corpus.
-// ponytail: whole file is scaffolding; delete it (and its import in main.tsx) once #16's backend ships the console protocol.
+// ponytail: scaffolding for UI work without a backend or audio (?mock=1: replay, ask, a fake live session);
+// delete it and its import in main.tsx once the real backend and capture are easy enough to run for UI work.
 import type { Answer, Citation } from "./contracts";
 import type { Backend } from "./backend";
+import type { Capture, CaptureState } from "./live";
 import type { ServerMessage, Speed } from "./protocol";
 
 const FIXTURE = { id: "mock-sso-airgap", title: "Mock: SSO and air-gapped install" };
@@ -26,13 +28,14 @@ const answer = (detection_id: string, a: Partial<Answer>): Answer => ({
 });
 
 let n = 0;
-const line = (t: number, speaker: string, text: string, is_final = true, id = `mock-u${++n}`) => ({
+const line = (t: number, speaker: string, text: string, is_final = true, id = `mock-u${++n}`, source = "replay") => ({
   t,
   msg: {
     type: "transcript",
-    event: { id, t_start: t, t_end: t + 2, speaker, text, is_final, source: "replay" },
+    event: { id, t_start: t, t_end: t + 2, speaker, text, is_final, source },
   } as ServerMessage,
 });
+const live = (t: number, speaker: string, text: string, is_final: boolean, id: string) => line(t, speaker, text, is_final, id, "live");
 const at = (t: number, msg: ServerMessage) => ({ t, msg });
 const detect = (t: number, id: string, question_text: string) =>
   at(t, { type: "detection", detection: { id, trigger_event_ids: [], kind: "technical_question", question_text, detected_at: t } });
@@ -102,6 +105,52 @@ const SCRIPT = [
   at(28, { type: "status", state: "idle" }),
 ];
 
+// A short live session: partials grow in place until their final lands.
+const LIVE_SCRIPT = [
+  at(0, { type: "status", state: "live" }),
+  live(1, "me", "Hi, can you", false, "mock-l1"),
+  live(1.8, "me", "Hi, can you hear me okay?", true, "mock-l1"),
+  live(3, "them", "Yes. Quick one", false, "mock-l2"),
+  live(3.8, "them", "Yes. Quick one before we start, does it", false, "mock-l2"),
+  live(4.8, "them", "Yes. Quick one before we start, does it support single sign-on with OIDC?", true, "mock-l2"),
+  detect(5.4, "mock-ld1", "Does it support single sign-on with OIDC?"),
+  at(6.2, { type: "answer", answer: { ...SSO, detection_id: "mock-ld1", bullets: [], citations: [] }, final: false }),
+  at(7, { type: "answer", answer: { ...SSO, detection_id: "mock-ld1" }, final: true }),
+  live(9, "me", "It does, let me show", false, "mock-l3"),
+  live(10, "me", "It does, let me show you the setup page.", true, "mock-l3"),
+];
+
+/** Fake audio capture for mock mode: fake devices and wobbling levels, no audio. */
+export function createMockCapture(): Capture {
+  const listeners = new Set<(s: CaptureState) => void>();
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const emit = (s: CaptureState) => listeners.forEach((l) => l(s));
+  return {
+    listDevices: async () => ({
+      inputs: [
+        { id: "mock-mic", name: "MacBook Pro Microphone (mock)", is_default: true },
+        { id: "mock-usb", name: "USB Microphone (mock)", is_default: false },
+      ],
+      outputs: [{ id: "mock-system", name: "System audio (mock)", is_default: true }],
+    }),
+    start: async (c) => {
+      clearInterval(timer);
+      timer = setInterval(() => {
+        const wobble = () => Math.random() * 0.7 + (Math.random() < 0.2 ? 0.3 : 0);
+        emit({ capturing: true, me_level: c.mic ? wobble() : 0, them_level: c.system ? wobble() : 0, error: null });
+      }, 100);
+    },
+    stop: async () => {
+      clearInterval(timer);
+      emit({ capturing: false, me_level: 0, them_level: 0, error: null });
+    },
+    onState(cb) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+  };
+}
+
 export function createMock(): Backend {
   const listeners = new Set<(m: ServerMessage) => void>();
   let timers: ReturnType<typeof setTimeout>[] = [];
@@ -116,6 +165,7 @@ export function createMock(): Backend {
     fixtures: async () => [FIXTURE],
     indexStatus: async () => ({ sources: [{ name: "sample", sha: "mock0000", indexed_at: new Date().toISOString() }] }),
     replay: async (_id: string, speed: Speed) => schedule(SCRIPT, speed === "fast" ? 0.2 : 1),
+    live: async () => schedule(LIVE_SCRIPT, 1),
     stop: async () => {
       timers.forEach(clearTimeout);
       emit({ type: "status", state: "idle" });

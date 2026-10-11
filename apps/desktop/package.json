@@ -7,7 +7,7 @@
     "build": "tauri build",
     "ui": "vite",
     "ui:build": "vite build",
-    "test": "node --experimental-strip-types --test test/model.test.ts"
+    "test": "node --experimental-strip-types --test test/model.test.ts test/live.test.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.2",
