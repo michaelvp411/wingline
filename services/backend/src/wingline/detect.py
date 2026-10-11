@@ -91,10 +91,8 @@ class Detector:
         self.silence_s = silence_s
         self.history: deque[TranscriptEvent] = deque(maxlen=window)
         self.pending: list[TranscriptEvent] = []  # an unfinished "them" turn, held
-        # ponytail: a held turn fires only when detect()/tick() sees stream time pass, or
-        # at flush(). The pipeline (#16) has no end-of-call or idle hook yet, so a call
-        # that ends on an unfinished question drops it, and live mode will need the
-        # pipeline to tick() on its STT clock when the line goes quiet.
+        # A held turn fires when detect()/tick() sees stream time pass, or at flush().
+        # Replay flushes at the end of the fixture; live ticks when "them" goes quiet (D25).
 
     async def detect(self, event: TranscriptEvent) -> list[Detection]:
         if not event.is_final:

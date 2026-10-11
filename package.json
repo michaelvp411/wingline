@@ -18,6 +18,8 @@
     "ask": "uv run --directory services/backend wingline ask",
     "eval": "uv run --directory services/backend python ../../eval/run.py",
     "eval-smoke": "uv run --directory services/backend python ../../eval/run.py --smoke",
+    "live": "uv run --directory services/backend wingline live",
+    "audio-fixtures": "uv run --directory services/backend python ../../scripts/make_audio_fixtures.py",
     "seed": "uv run --directory services/backend python ../../seed/fetch_seed.py"
   },
   "devDependencies": {
