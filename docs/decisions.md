@@ -55,6 +55,7 @@ Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed 
 - Was: optional rerank behind a flag.
 - Now: the `--no-rerank` flag exists from M1, but no reranker is implemented until an M2 eval shows retrieval misses that ranking would fix.
 - Why: YAGNI. The flag keeps the eval interface stable.
+- Status 2026-10-10: the trigger fired at S1 (12/20 in the top 8, but 19/20 in the top 50). Local cross-encoders were built and measured in D22; none earned a place within the 0.8 s budget, so there is still no reranker and `--no-rerank` stays a no-op.
 
 ## D11. Name stays Wingline. Accepted
 - On 2026-10-09 the project was briefly renamed Trolla, then reverted the same day (Michael's call). The repo is github.com/michaelvp411/wingline (private). The name lives in package names and the app title only, so a later rename stays cheap. Trademark clearance is still open (CLAUDE.md checkpoint 4).
@@ -141,6 +142,47 @@ Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed 
 - Fixtures record one time per event, so replay sets `t_start = t_end = t`. A partial and the same speaker's next final share the id `<fixture>:<index of the first one>`. Fixture files are validated strictly (unknown fields fail), `reviewed` is per question, and labels may name only final "them" events.
 - The issue's "re-index" HTTP endpoint is deferred: a full index takes about 24 min (D17) and `wingline index` covers it. Add the endpoint with the console's Re-index button.
 
+## D22. S1 retrieval spike: 60% top-8, under the 70% bar; no reranker ships. Proposed
+- SPEC §12.1 record (issue #11). 20 questions in `eval/spikes/s1_questions.json` (drafted, not yet reviewed by Michael), index from D17 (27,754 chunks after #35, arctic-embed-xs), scorer `eval/spikes/s1_retrieval.py`, reranker sweep `eval/spikes/s1_rerank.py`.
+- **Result: 12/20 = 60% hit@8, below the 70% bar. Nothing tried reaches 14/20 within the 0.8 s retrieval budget.** It is mostly a ranking problem (19/20 in the fused top 50), but the small local rerankers don't rank these conversational questions much better than RRF does.
+- First-hit rank per question (`-` = not in the pool; bold rows are the candidates). Latency is rerank time per question on the CPU, measured with nothing else running (16 threads, WSL2), on top of search() at p50 47 ms / p95 63 ms.
+
+  | Config | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | hit@8 | rerank p50 / p95 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | **Baseline (D17)** | 7 | 30 | 3 | 1 | 3 | 1 | 9 | 13 | 40 | 6 | 42 | 2 | 5 | 41 | 2 | 27 | 1 | 3 | - | 1 | **12** | - |
+  | List depth 50 before RRF | 8 | 32 | 3 | 1 | 3 | 1 | 12 | 19 | 41 | 8 | 43 | 2 | 5 | 41 | 2 | 29 | 1 | 3 | - | 1 | 12 | - |
+  | List depth 100 | 13 | 44 | 3 | 1 | 3 | 1 | 8 | 19 | 47 | 8 | 19 | 2 | 5 | 11 | 2 | 31 | 1 | 5 | - | 1 | 12 | - |
+  | Vector list weight 1.5 in RRF | 7 | 19 | 3 | 1 | 3 | 1 | 8 | 11 | 45 | 5 | 47 | 2 | 5 | 47 | 1 | 42 | 1 | 3 | - | 2 | 13 | - |
+  | Max 2 chunks per file | 7 | - | 3 | 1 | 3 | 1 | 9 | 11 | 33 | 5 | - | 2 | 5 | 33 | 2 | 20 | 1 | 3 | - | 1 | 12 | - |
+  | Chunks < 200 chars score x0.5 | 26 | 29 | 2 | 1 | 2 | 1 | 9 | 12 | 39 | 6 | 42 | 2 | 5 | 40 | 2 | 27 | 1 | 3 | - | 1 | 11 | - |
+  | Vector list only | 3 | 18 | 2 | 1 | 3 | 1 | 2 | 5 | - | 21 | 55 | 11 | 4 | 87 | 1 | - | 1 | 1 | - | 4 | 12 | - |
+  | bge-small-en-v1.5 embeddings, hybrid | 5 | - | 3 | 3 | 3 | 17 | 5 | - | 38 | 3 | 7 | 1 | 5 | 40 | 2 | 26 | 1 | 2 | 38 | 1 | 13 | - |
+  | **jina-reranker-v1-tiny-en, N=30, 600 chars** | 5 | 14 | 10 | 1 | 5 | 7 | 1 | 22 | - | 6 | - | 8 | 2 | - | 2 | 3 | 2 | 1 | - | 1 | **13** | 495 / 641 ms |
+  | jina-tiny, N=20, 600 chars | 5 | - | 10 | 1 | 5 | 5 | 1 | 15 | - | 5 | - | 8 | 2 | - | 2 | - | 1 | 1 | - | 1 | 12 | 277 / 392 ms |
+  | jina-tiny, N=30, full chunk | 6 | 19 | 10 | 3 | 6 | 5 | 2 | 23 | - | 10 | - | 10 | 1 | - | 1 | 4 | 1 | 1 | - | 1 | 11 | ~1.9 s (loaded machine) |
+  | ms-marco-MiniLM-L-6-v2, N=30, 600 chars | 5 | 11 | 6 | 1 | 6 | 2 | 1 | 17 | - | 6 | - | 9 | 1 | - | 2 | 3 | 1 | 1 | - | 1 | 13 | 798 / 1,338 ms |
+  | **MiniLM-L-6, N=30, 400 chars** | 4 | 6 | 3 | 1 | 6 | 2 | 1 | 16 | - | 4 | - | 13 | 1 | - | 7 | 2 | 1 | 1 | - | 1 | **14** | 500 / 1,244 ms |
+  | MiniLM-L-6, N=50, 600 chars | 5 | 12 | 6 | 1 | 6 | 2 | 1 | 28 | 27 | 7 | 1 | 10 | 1 | 22 | 2 | 3 | 1 | 1 | - | 1 | 14 | ~2.0 s (loaded) |
+  | MiniLM-L-6, N=30, full chunk | 5 | 14 | 6 | 1 | 6 | 2 | 2 | 20 | - | 10 | - | 8 | 1 | - | 2 | 4 | 1 | 1 | - | 1 | 13 | ~2.1 s (loaded) |
+  | ms-marco-MiniLM-L-12-v2, N=30, 600 chars | 5 | 13 | 4 | 1 | 6 | 2 | 1 | 16 | - | 5 | - | 10 | 1 | - | 2 | 5 | 1 | 1 | - | 1 | 13 | ~1.6 s (loaded) |
+  | jina-reranker-v1-turbo-en, N=30, 600 chars | 4 | 15 | 8 | 5 | 3 | 9 | 1 | 7 | - | 14 | - | 9 | 1 | - | 4 | 9 | 1 | 1 | - | 1 | 11 | ~0.7 s (loaded) |
+  | bge-reranker-base, N=30, 600 chars | 6 | 17 | 10 | 1 | 9 | 6 | 8 | 14 | - | 3 | - | 10 | 1 | - | 1 | 2 | 1 | 1 | - | 1 | 11 | ~3.2 s (loaded) |
+  | **bge-reranker-v2-m3-int8, N=30, 600 chars** | 5 | 15 | 6 | 1 | 5 | 1 | 3 | 2 | - | 3 | - | 6 | 1 | - | 2 | 1 | 1 | 1 | - | 1 | **15** | ~6.5 s (loaded) |
+
+  "Loaded" rows ran while the sweep itself kept all 16 cores busy (load average 17-26); they are upper bounds, but each is at least 2x over budget even if halved. Fusing the reranker's order with the RRF order (RRF over both) scored at most 13/20 at N=30 for every model but bge-v2-m3 (14), and 14 at N=50 (over budget), so it isn't listed.
+- By scenario (identity / deployment / templates / connectivity / security, 4 each): baseline 3/2/2/2/3 = 12; jina-tiny N=30 600c 2/3/2/3/3 = 13; MiniLM-L-6 N=30 400c 4/3/1/3/3 = 14; bge-v2-m3-int8 3/4/2/3/3 = 15.
+- Why nothing ships:
+  - jina-tiny (N=30, 600 chars) is the only reranker inside budget: 0.70 s p95 with search, +1 question (13/20), still under the bar. It also spends the ~0.75 s D20 proposes moving to detection, for one question out of 20, within noise on a set this small.
+  - MiniLM-L-6 at 400 chars hits 14/20 (70%) but at 1.24 s p95 for rerank alone, and the same model scores 13/20 at 600 chars and 12/20 at N=20: the extra question comes and goes with truncation, which is noise, not a mechanism.
+  - The only clear ranking gain is bge-reranker-v2-m3 (568M params, multilingual) at 15/20 and ~6.5 s per question: about 8x over budget on a CPU.
+  - Cheap fixes don't help without a hand-tuned knob: deeper lists, per-file caps, and a short-chunk penalty are flat or worse (the penalty pushes the 144-char OIDC intro, a real answer, out of the top 8). Vector weight 1.5 gains one question (s1-07) and pushes four others further down.
+  - bge-small embeddings (re-embedded the whole index, 44 min on a busy machine): 13/20 and the first sight of s1-19 (rank 38), but 2x the index time of arctic-xs for +1. A granite-embedding-small-english-r2 re-embed was killed by the OS under memory pressure at 23,040 of 27,754 chunks and was not re-run, so it is unmeasured.
+- The contextual header (path, then symbol or heading path) is already in the embedded and keyword text (D17); the reranker rows above use the same text.
+- What the misses need: s1-02, s1-09, s1-11, s1-14 and s1-16 are paraphrase misses (the user says "budget per user", the docs say "quota"; "corporate proxy" pulls the AI-gateway proxy docs). Each one's evidence is in the top 24 of one list (vector or BM25) but far down the other, so RRF puts it at 27-42 and a 30-deep rerank mostly never sees it. At N=50 the rerankers do see it and lift only some (MiniLM-L-6: s1-11 to 1 and s1-16 to 3, but s1-02, s1-09, s1-14 stay at 12-27). That is a vocabulary gap more than an ordering one.
+- s1-19 ("How are local user passwords stored in the database?", evidence `coderd/userpassword/userpassword.go`): the code says "hash", "pbkdf2", "bcrypt", never "stored" or "database". Not in the fused top 50; BM25 rank 152. Rewritten as "How are local user passwords hashed and stored in the database?" it ranks 10; as "password hash pbkdf2 bcrypt" it ranks 2. So the fix is query-side: D20's stage-2 rewrite already produces a standalone question, and asking it to add the likely code and docs terms (a HyDE-style expansion, no extra call) would reach this and probably the paraphrase misses. Docstring-aware embedding text would not help here: the file's comments use the same "hash" vocabulary.
+- Next steps, in order: (1) measure S1 on the detector's rewritten questions instead of raw call phrasing, since that is what retrieval gets in the pipeline; (2) if still under 70%, add term expansion to the stage-2 prompt and re-measure; (3) only then try a cloud embedding model (SPEC §2: tried only if the local one misses the bar; needs Michael's key) or bge-reranker-v2-m3 on a GPU. The eval fixtures are the real held-out test; 20 questions can't separate 13 from 14.
+- Licenses of models tried, from fastembed 0.9.0's model registry (none ship, so none are in docs/licenses.md): ms-marco-MiniLM-L-6/L-12-v2, jina-reranker-v1-tiny/turbo-en, bge-reranker-v2-m3(-int8), granite-embedding-small-english-r2 Apache-2.0; bge-reranker-base, bge-small-en-v1.5 MIT.
+
 ## D23. Eval harness (#19): latency from Timings, end-to-end grading, Sonnet 5.5 judge. Proposed
 - Numbering: D23 because the reranker PR (#42) took D22.
 - **Latency method: per-answer Timings, not wall clock in fast replay.** `replay_fixture` replays fast, so every question arrives at once and the serial detector queues them; wall time from the question's last event would mostly measure that queue. Per answer: first text = the `total_ms` (detect + retrieve + LLM, D19) of the first message with a headline; complete = the final Answer's `total_ms`. Both add the silence hold for a held turn (`detected_at - t_end`, 1.2 s stream time, D20) and, in the gate rows only, the 0.6 s STT budget (TEST_PLAN §5). Computed over every answer in the run (each one is a card on screen). The wall-clock number (including queueing) is still reported as a diagnostic row. Checked on 2026-10-11 with `--speed realtime` (no queueing, idle machine): wall first text p50/p95 1.96/2.90 s, identical to the Timings-based numbers. The fast-mode run the same day on a loaded machine (load average 24 on 16 cores) measured retrieve p95 4.48 s vs 0.08 s idle, because embedding the query is CPU-bound, so latency gate numbers should come from an idle machine. `--speed realtime` replays at 1x (about 4-5 min per call) with the same method. Known gap: the pipeline doesn't `tick()` the detector, so live, a held turn waits for the next utterance rather than 1.2 s (D20's ponytail); the eval counts the designed 1.2 s.
@@ -151,6 +193,7 @@ Context: [docs/intent/wingline-v1.md](intent/wingline-v1.md). Michael confirmed 
 - **Reports:** `eval/reports/<UTC timestamp>/report.md` and `results.json`, gitignored (generated, can hold corpus quotes); `eval/reports/human_review.md` stays tracked for the TEST_PLAN §5 spot check. Each run compares with the latest earlier run over the same fixtures and flags a gating rate that drops more than 3 points or a rising fabricated count. Every metric is shown for all questions and for reviewed questions only; the v1 gate uses the reviewed column and reads "not evaluable" until Michael reviews questions.
 - **Smoke:** `npm run eval-smoke` replays call-01 only; with `WINGLINE_LLM` unset or `stub` (CI) it uses the stub detector and answerer and no judge, and the report says STUB RUN. `npm run eval` refuses to run on the stub LLM. A pytest runs the stub smoke end to end, so CI covers it without a separate job.
 - Not built: TEST_PLAN §7's `--no-rerank` (no reranker exists yet, #11 adds it with its own switch) and `--fast` (the default). Cost is reported from token counts (the Anthropic adapter now tallies usage per model) at list prices.
+
 
 ## Unchanged from SPEC
 Tauri v2 (Rust capture + React/TS UI), Python 3.12 + FastAPI, tree-sitter chunking with sliding-window fallback, the hybrid retrieval design, the answer policy and verifier (SPEC §6), the latency budget, the data contracts' fields, the spikes in §12, and the STT choice between Deepgram and AssemblyAI made at spike S2.
