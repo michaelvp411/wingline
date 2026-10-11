@@ -19,3 +19,6 @@ data/
 
 # Tauri-generated capability schemas
 apps/desktop/src-tauri/gen/
+
+# Eval runs (eval/reports/<timestamp>/); human_review.md stays tracked
+eval/reports/*/

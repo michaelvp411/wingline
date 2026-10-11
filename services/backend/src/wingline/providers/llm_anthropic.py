@@ -7,6 +7,7 @@ loads from the repo-root .env at startup.
 """
 
 import os
+from collections import Counter
 from collections.abc import AsyncIterator
 
 import anthropic
@@ -23,6 +24,9 @@ _NO_THINKING = {
     "claude-haiku-5-5": {"thinking": {"type": "disabled"}},
     "claude-sonnet-5-5": {"thinking": {"type": "between_tools"}},
 }
+# Tokens used per (model, "input" | "output") in this process; the eval reports cost from it.
+USAGE: Counter[tuple[str, str]] = Counter()
+
 _LOW_EFFORT = {"output_config": {"effort": "low"}}
 # ponytail: tuned for the 5.5 tier only; an older model (Haiku 4.5 rejects `effort`) needs
 # its own entry above when someone configures one.
@@ -54,3 +58,6 @@ class AnthropicLLM:
         ) as s:
             async for text in s.text_stream:
                 yield text
+            u = (await s.get_final_message()).usage
+            USAGE[self.model, "input"] += u.input_tokens
+            USAGE[self.model, "output"] += u.output_tokens
