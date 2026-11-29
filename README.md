@@ -1,69 +1,92 @@
 # Wingline
 
+[![ci](https://github.com/michaelvp411/wingline/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelvp411/wingline/actions/workflows/ci.yml)
+
 A self-hostable desktop console that listens to a sales engineer's call audio and shows cited, low-latency answers from the company's own code and docs. When the evidence is weak it says "Not enough evidence. Verify with engineering" instead of guessing.
 
-Status: early build (milestone M0). See [PRD.md](PRD.md), [SPEC.md](SPEC.md), [TEST_PLAN.md](TEST_PLAN.md), and the [milestones](https://github.com/michaelvp411/wingline/milestones).
+**Status:** in development. Replay mode, the eval harness, audio capture and live transcription work on development builds. Answer quality has not passed its accuracy gate yet, and there are no packaged installers. See the [milestones](https://github.com/michaelvp411/wingline/milestones).
 
-## Setup
+## Problem
 
-You need [Node.js](https://nodejs.org) 20+, [uv](https://docs.astral.sh/uv/getting-started/installation/) (it installs Python 3.12 for you), and, for the desktop app, [Rust](https://rustup.rs) plus the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/).
+Sales engineers get technical questions on live calls that they can't answer on the spot. The answer goes out in a follow-up email days later, which slows the deal and costs credibility. The knowledge exists in source code, docs and release notes, but nobody can search it fast enough mid-call.
 
-macOS:
+Two things make this hard:
+
+- **A wrong confident answer is worse than no answer.** So every answer must cite retrieved evidence, and the tool abstains when it can't.
+- **It has to be fast enough to use mid-conversation.** The target is a complete answer within 5 seconds of the end of the question.
+
+Full requirements: [PRD.md](PRD.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph desktop [Desktop app: Tauri, Rust + React]
+        cap["Audio capture<br/>mic = me, system audio = them"]
+        ui["Console<br/>transcript, answer card, history"]
+    end
+
+    subgraph backend [Local backend: Python, 127.0.0.1 only]
+        src["Transcript source<br/>live or replay"]
+        det["Question detector<br/>regex gate, then fast LLM"]
+        ret["Hybrid retrieval<br/>vectors + keywords, SQLite"]
+        ans["Answer service<br/>citation verifier, abstention"]
+    end
+
+    cap -->|PCM| src
+    fix[/"Fixture file"/] -->|replay| src
+    src -->|TranscriptEvent| det --> ret --> ans --> ui
+    src <-->|speech only| stt[(STT provider)]
+    det <--> llm[(LLM provider)]
+    ans <-->|question + snippets| llm
+    idx[("Index<br/>repos and docs, embedded locally")] --> ret
+```
+
+- Everything after the transcript source sees the same events whether the call is live or replayed, so replay is a faithful test of the live pipeline.
+- A verifier checks every citation before display: the chunk must be one that was retrieved, and any quote must appear in it verbatim. No valid citation means no answer.
+- Embeddings are computed locally, so the indexed code and docs never leave the machine.
+
+Full design, data contracts and latency budget: [SPEC.md](SPEC.md).
+
+## How to run
+
+You need [Node.js](https://nodejs.org) 20+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). The desktop app also needs [Rust](https://rustup.rs) and the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
-brew install node uv
-xcode-select --install                                          # Xcode Command Line Tools
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh  # Rust
 npm install
-npm test        # lint, typecheck, backend tests (no Rust needed)
-npm run dev     # backend on http://127.0.0.1:8765 plus the desktop app
+npm test             # lint, typecheck and backend tests; no Rust or API key needed
+npm run eval-smoke   # replay one seeded call through the pipeline with stub models
+npm run dev          # backend on http://127.0.0.1:8765 plus the desktop app
 ```
 
-Windows (PowerShell):
+Without a configured backend the console runs on built-in mock data and says so. Real answers need an index and an LLM key in `.env` (copy [.env.example](.env.example)).
 
-```powershell
-winget install OpenJS.NodeJS.LTS astral-sh.uv Rustlang.Rustup
-winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-npm install
-npm test
-npm run dev
-```
+Platform setup for macOS and Windows, live capture, replaying audio files and the full eval: [docs/setup.md](docs/setup.md).
 
-Rust on Windows needs the MSVC toolchain (the "Desktop development with C++" build tools above). The app uses WebView2, which ships with Windows 10 (1803+) and 11; on older systems install the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+## Decisions & tradeoffs
 
-`npm run backend` starts only the backend; `npm run desktop` starts only the app. The console shows a "Backend unreachable" chip until the backend answers on port 8765. Until the backend serves the console protocol (`/fixtures`, `/ws`), the console runs on built-in mock data and says "Mock data"; in a browser, `http://localhost:5173/?mock=1` (`npm run ui -w apps/desktop`) forces mock mode.
+Every deviation from the spec and every spike result is recorded in [docs/decisions.md](docs/decisions.md). The ones I'd expect questions on:
 
-To test answers from a terminal (needs an index and `WINGLINE_LLM=anthropic` with a key in `.env`): `npm run ask -- "Does Coder support OIDC single sign-on?"` prints the headline as it streams, then bullets, verified citations, confidence, and per-stage timings.
+- **SQLite instead of Postgres in Docker.** One file per index with sqlite-vec and FTS5. Nothing to run or administer, at the cost of scale beyond one machine.
+- **Local embeddings.** The corpus never leaves the machine. The cost showed up in the retrieval spike: 12 of 20 hand-picked questions had the right evidence in the top 8, under the 70% bar I set. The right chunk was in the top 50 for 19 of 20, so it is a ranking problem, and the small local rerankers I tried didn't fix it inside the latency budget.
+- **The fastest model tier for answers.** In the latency spike it was the only tier inside both LLM budgets at p95. If the eval shows it below the accuracy gate, a stronger model is one environment variable away, paid for in latency.
+- **Tagged lines instead of JSON for streaming output.** The headline can be shown as soon as its line ends, quotes stay verbatim for the verifier, and it works with small local models.
+- **No bot joins the call.** Audio is captured on the SE's machine, which avoids a meeting integration but means OS-specific capture code and permissions.
+- **Cloud STT and LLM in v1.** Both sit behind provider interfaces, but until local providers exist "fully self-hosted" is not true, and the README says so below.
+- **Replay first, live second.** Seeded fixtures with answerable, unanswerable, false-premise and conflicting-source questions make quality measurable without a live call. See [TEST_PLAN.md](TEST_PLAN.md).
 
-To measure quality (TEST_PLAN §4): `npm run eval` replays every fixture in `eval/fixtures` through the real detector and answer service, grades with an LLM judge, and writes `eval/reports/<timestamp>/report.md` and `results.json` (needs the index and `WINGLINE_LLM=anthropic` with a key). `npm run eval-smoke` replays one fixture; without an LLM configured it uses stubs and needs no key. Flags: `npm run eval -- --help`.
+## How I'd explain this to a customer
 
-### Live transcription without capture
+> Your SEs already know where the answer lives. They can't get to it in the eight seconds before the conversation moves on, so it becomes a follow-up email. Wingline listens to the call on the SE's own machine, spots the technical question, searches your code and docs, and puts a short answer with its source on a second screen while the customer is still talking.
+>
+> The part that matters is what it does when it isn't sure. It doesn't guess. Every answer points to a file and line or a doc section, the citation is checked before you see it, and if the evidence is thin it tells the SE to verify with engineering.
 
-`npm run live -- --wav call.wav` streams a 16 kHz mono 16-bit WAV into the backend exactly as the capture core would (`POST /live`, then binary PCM frames over `ws://127.0.0.1:8765/audio?speaker=them`, at 1x speed), and prints final transcripts, detections, answers and per-stage timings, including `stt final` (end of speech to final transcript). It uses a running backend on `WINGLINE_PORT` or starts one in-process. Options: `--speaker me|them` (default `them`), `--fast` (don't pace at 1x; only useful with the stub STT), `--wait <s>` (how long to wait for answers after the audio ends). It needs `WINGLINE_STT=openai`, `OPENAI_API_KEY`, `WINGLINE_LLM=anthropic` and an index.
+Questions I'd expect, and the straight answers:
 
-`npm run audio-fixtures` speaks every fixture with OpenAI TTS into `eval/audio/<fixture>/` (gitignored): `them.wav` and `me.wav` tracks, per-line clips, and a manifest with each line's start and end. Try `npm run live -- --wav eval/audio/sample-00-demo/them.wav`. The S2 spike (`eval/spikes/s2_stt.py`) uses the same audio to measure STT latency and word error rate.
-
-Configuration comes from a `.env` file at the repo root: copy [.env.example](.env.example) to `.env` and fill it in. Put API keys there (for example `ANTHROPIC_API_KEY`), not in global or user environment variables, so they stay scoped to this project. `.env` is gitignored; never commit it. The backend, the CLI and the eval spikes load it at startup, and a variable already set in your shell wins over the file.
-
-WSL note: the backend and `npm test` run fine inside WSL, but the desktop app (Tauri) must be built and run from native Windows or macOS, not WSL.
-
-## Live capture (microphone + system audio)
-
-The desktop app captures your microphone as "me" and the computer's audio output (the call app's sound) as "them", converts both to 16 kHz mono, and streams them to the local backend, which sends them to the speech-to-text provider.
-
-- **Windows 10/11:** mic via WASAPI, system audio via WASAPI loopback on the output device you pick. No extra permissions.
-- **macOS 14.6 or later:** mic via CoreAudio, system audio via a CoreAudio process tap on the default output. macOS asks for Microphone and "System Audio Recording" permission the first time. If you said no, enable it in System Settings > Privacy & Security, then restart the app. In `npm run dev`, macOS may attribute the permission to your terminal app instead of Wingline.
-
-Check capture without the backend or the UI (Windows or macOS):
-
-```sh
-cd apps/desktop/src-tauri
-cargo run --example capture_check -- list   # list devices; * marks the default
-cargo run --example capture_check           # 15 s from the default mic and default output
-cargo run --example capture_check -- 30     # 30 s
-```
-
-While it runs, talk and play something (a YouTube video, say). It prints a live level meter for each stream and writes `target/capture-check/me.wav` and `target/capture-check/them.wav`, exactly the audio the backend would receive. Play them back to check. These files stay local and are gitignored.
+- **"Where does our data go?"** See the next section. Your indexed code and docs stay local; speech and question snippets go to the providers you configure.
+- **"Does a bot join our calls?"** No. Nothing joins the meeting and nothing is recorded to disk by default.
+- **"How do you know it's right?"** A seeded test set with a pass bar, including questions it is supposed to refuse. It has not cleared that bar yet, and I'd say that on the call.
+- **"What if our docs contradict our code?"** It is designed to say so and cite both.
 
 ## Data egress (v1)
 
